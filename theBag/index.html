@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script>
+try {
+  var savedScheme = localStorage.getItem("thebag.color-scheme");
+  if (savedScheme === "light" || savedScheme === "dark") {
+    document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+  }
+} catch (e) {}
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="theBag">
+<meta name="theme-color" content="#0b0c10">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<title>theBag</title>
+</head>
+<body>
+<svg hidden aria-hidden="true" width="0" height="0">
+  <symbol id="ico-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+    <path d="M9 7h6M9 11h6"/>
+  </symbol>
+  <symbol id="ico-setlists" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+  </symbol>
+  <symbol id="ico-tabs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l12-2v13"/>
+    <circle cx="6" cy="18" r="3"/>
+    <circle cx="18" cy="16" r="3"/>
+  </symbol>
+  <symbol id="ico-play" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <path d="M6 4.75a1 1 0 0 1 1.52-.85l11.5 7.25a1 1 0 0 1 0 1.7l-11.5 7.25A1 1 0 0 1 6 19.25V4.75Z"/>
+  </symbol>
+  <symbol id="ico-pause" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <rect x="6" y="4" width="4" height="16" rx="1"/>
+    <rect x="14" y="4" width="4" height="16" rx="1"/>
+  </symbol>
+  <symbol id="ico-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m15 18-6-6 6-6"/>
+  </symbol>
+  <symbol id="ico-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m9 18 6-6-6-6"/>
+  </symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </symbol>
+  <symbol id="ico-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M5 12h14"/>
+  </symbol>
+  <symbol id="ico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M18 6 6 18M6 6l12 12"/>
+  </symbol>
+  <symbol id="ico-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M4 6h16M4 12h16M4 18h16"/>
+  </symbol>
+  <symbol id="ico-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+    <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>
+  </symbol>
+  <symbol id="ico-grip" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+    <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+    <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+  </symbol>
+  <symbol id="ico-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m18 15-6-6-6 6"/>
+  </symbol>
+  <symbol id="ico-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m6 9 6 6 6-6"/>
+  </symbol>
+  <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 6 9 17l-5-5"/>
+  </symbol>
+  <symbol id="ico-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+  </symbol>
+</svg>
+
+<a class="skip-link visually-hidden" href="#main">Skip to main content</a>
+<header id="topbar" class="topbar"></header>
+<main id="main" class="app-main" tabindex="-1"></main>
+<nav id="nav" class="bottom-nav" aria-label="Primary"></nav>
+
+<div id="live-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+<div id="live-assertive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
+<div id="toast-region" class="toast-region" aria-hidden="true"></div>
+
+<dialog id="modal-dialog" class="modal-dialog" aria-labelledby="modal-title"></dialog>
+
+<dialog id="show-drawer" class="Drawer" aria-label="Setlist navigation">
+  <div class="Drawer-scroller">
+    <div class="Drawer-sheet">
+      <div class="Drawer-head">
+        <h2 id="drawer-title">Setlist</h2>
+        <button type="button" id="drawer-close" class="iconbtn ghost" aria-label="Close setlist drawer" autofocus>
+          <svg class="ico" aria-hidden="true" width="18" height="18"><use href="#ico-x"/></svg>
+        </button>
+      </div>
+      <div id="drawer-body" class="Drawer-body"></div>
+    </div>
+  </div>
+</dialog>
+
+<script src="vendor/alphatab/alphaTab.min.js"></script>
+<script src="media/RambleOnRose.score.js"></script>
+<script src="media/AlabamaGetaway.score.js"></script>
+<script src="media/Althea.score.js"></script>
+<script src="media/BigRiver.score.js"></script>
+<script src="media/BirdSong.score.js"></script>
+<script src="media/BrokedownPalace.score.js"></script>
+<script src="media/ChinaRider.score.js"></script>
+<script src="media/CumberlandBlues.score.js"></script>
+<script src="media/EyesOfTheWorld.score.js"></script>
+<script src="media/JackStraw.score.js"></script>
+<script src="media/SugarMagnolia.score.js"></script>
+<script src="media/SunshineDaydream.score.js"></script>
+<script src="media/TheOtherOne.score.js"></script>
+<script src="songs.js"></script>
+<script src="songs-dead-archive.js"></script>
+<script src="songs-phish.js"></script>
+<script src="songs-discobiscuits.js"></script>
+<script src="songs-spafford.js"></script>
+<script src="songs-goose.js"></script>
+<script src="songs-umphreys.js"></script>
+<script src="songs-custom.js"></script>
+<script src="lyrics.js"></script>
+<script src="setlists.js"></script>
+<script src="songsterr-index.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

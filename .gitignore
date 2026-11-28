@@ -2,8 +2,17 @@
 musicalCanvas/data/
 *.db
 
-# stays local: 113MB of scanned tabs, not ours to publish
-theBag/
+# stays local: scanned tabs, personal lyrics/custom charts, offline bundles & media sources
+theBag/tabs/
+theBag/lyrics.js
+theBag/songs-custom.js
+theBag/theBag-offline.html
+theBag/thebag-backup.json
+theBag/inbox/*
+!theBag/inbox/README.md
+theBag/media/*.mp3
+theBag/media/*.mid
+theBag/scripts/__pycache__/
 
 .DS_Store
 **/.DS_Store
