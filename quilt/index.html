@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-key="pentagramQuilt.theme">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pentagram Quilt Studio</title>
+    <meta name="description"
+        content="Design custom patchwork quilts from the Schwartz pentagram and bird maps. Upload fabrics, inspect piece sizes, calculate yardage, and export 1:1 sewing patterns.">
+    <link rel="stylesheet" href="poincare-ui.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="poincare-ui.js"></script>
+</head>
+
+<body>
+    <main class="stage">
+        <canvas id="canvas" role="img"
+            aria-label="Interactive Pentagram Map Quilt Designer canvas"></canvas>
+
+        <!-- Top-left Quilt Spec HUD -->
+        <div id="quilt-hud" class="glass-chip">
+            <span class="fi-key">Quilt Top</span>
+            <span id="hud-size">48" × 48"</span>
+            <span id="hud-meta" class="fi-line">16-gon · Δ₅ · 129 pcs · 4 rings</span>
+            <div id="sewability-badge" class="sew-badge">
+                <span class="sew-dot"></span>
+                <span id="sewability-text">Intermediate (FPP)</span>
+            </div>
+            <div class="hud-actions">
+                <div class="seg-options" role="group" aria-label="Canvas tool">
+                    <button type="button" id="tool-edit-btn" class="seg-opt active" aria-pressed="true"
+                        title="Drag polygon vertices or pan/rotate the pattern inside the quilt">Edit Shape</button>
+                    <button type="button" id="tool-paint-btn" class="seg-opt" aria-pressed="false"
+                        title="Click any quilt piece to assign your active fabric swatch">Paint Fabric</button>
+                </div>
+                <button type="button" id="reset-view-btn" class="icon-btn"
+                    aria-label="Fit quilt to screen" title="Fit quilt to screen (0)">
+                    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M2.5 8a5.5 5.5 0 1 1 1.4 3.67M2.5 12V8.5H6" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Floating Hovered Piece Inspector -->
+        <div id="piece-inspector" class="glass-chip" hidden>
+            <div class="pi-head">
+                <span id="pi-swatch" class="pi-swatch"></span>
+                <div>
+                    <div id="pi-id" class="pi-id">R1-1a</div>
+                    <div id="pi-fabric" class="pi-fabric">Indigo Cotton</div>
+                </div>
+            </div>
+            <div id="pi-dims" class="pi-dims">Edges: 4.2" · Min angle: 28°</div>
+        </div>
+
+        <!-- Bottom-center Quick Action Pills -->
+        <div id="transport" class="transport" role="toolbar" aria-label="Quick quilt actions">
+            <button type="button" id="ring-dec-btn" class="pill" title="Remove inner ring (-)">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3.5 8h9" />
+                </svg>
+            </button>
+            <span id="ring-pill-label" class="pill ring-readout" title="Active sewable rings">4 Rings</span>
+            <button type="button" id="ring-inc-btn" class="pill" title="Add inner ring (+)">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 3.5v9M3.5 8h9" />
+                </svg>
+            </button>
+            <button type="button" id="labels-pill" class="pill" title="Toggle piece labels (L)">
+                <span class="pill-label">Labels</span>
+            </button>
+            <button type="button" id="guide-pill" class="pill on" title="Open Yardage, Sewing Instructions &amp; Templates (P)">
+                <span class="pill-label">Pattern Guide</span>
+            </button>
+        </div>
+
+        <p id="interaction-hint" class="stage-hint" aria-hidden="true">
+            Drag vertices · Shift-drag to rotate pattern · Drop fabric images anywhere · <kbd>G</kbd> presets
+        </p>
+    </main>
+
+    <!-- Floating Poincaré Control Panel -->
+    <aside id="control-panel" aria-label="Quilt Designer Controls">
+        <div class="tab-navigation">
+            <div class="panel-tabs" role="tablist" aria-label="Designer sections">
+                <button type="button" class="tab-btn active" role="tab" id="tab-btn-shape"
+                    aria-selected="true" aria-controls="tab-shape" tabindex="0" data-tab="shape">Shape</button>
+                <button type="button" class="tab-btn" role="tab" id="tab-btn-fabrics"
+                    aria-selected="false" aria-controls="tab-fabrics" tabindex="-1" data-tab="fabrics">Fabrics</button>
+                <button type="button" class="tab-btn" role="tab" id="tab-btn-quilt"
+                    aria-selected="false" aria-controls="tab-quilt" tabindex="-1" data-tab="quilt">Quilt</button>
+            </div>
+            <button type="button" id="gallery-btn" class="collapse-btn"
+                title="Browse Quilt Presets (G)" aria-label="Browse Quilt Presets">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                    <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.6" />
+                    <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.6" />
+                    <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.6" />
+                    <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="1.6" />
+                </svg>
+            </button>
+            <button type="button" id="guide-hdr-btn" class="collapse-btn"
+                title="Pattern Guide &amp; Print Templates (P)" aria-label="Pattern Guide and Print Templates">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                    <path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <rect x="6" y="14" width="12" height="7" />
+                </svg>
+            </button>
+            <button type="button" id="help-btn" class="collapse-btn"
+                title="Quilting workflow &amp; shortcuts" aria-label="Help and shortcuts">
+                <span class="collapse-icon">?</span>
+            </button>
+            <button type="button" id="theme-btn" class="collapse-btn"
+                title="Switch theme" aria-label="Switch theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.2" />
+                    <path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+                </svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z" />
+                </svg>
+            </button>
+            <button type="button" id="collapse-btn" class="collapse-btn"
+                title="Collapse panel" aria-label="Collapse panel" aria-expanded="true">
+                <span class="collapse-icon">&times;</span>
+            </button>
+        </div>
+
+        <div class="panel-content">
+            <!-- TAB 1: SHAPE -->
+            <div id="tab-shape" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-shape">
+                <div>
+                    <h1 class="panel-title">Pentagram Quilt</h1>
+                    <p class="panel-subtitle">Schwartz polygon geometry tailored for pieced quilts.</p>
+                </div>
+
+                <button type="button" class="btn btn-primary gallery-open-btn" data-open-gallery
+                    title="Browse curated quilt presets (G)">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.6" />
+                        <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.6" />
+                        <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.6" />
+                        <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="1.6" />
+                    </svg>
+                    <span>Browse Quilt Presets…</span>
+                </button>
+
+                <div class="control-group">
+                    <span class="control-label">Block Geometry</span>
+
+                    <div class="range-row">
+                        <label class="range-name" for="map-type-select">Map Rule</label>
+                        <select id="map-type-select" class="select-input">
+                            <option value="pentagram">Pentagram (0, s, 1, s+1)</option>
+                            <option value="bird" selected>Bird Map Δₖ (0, k+1, k, 2k+1)</option>
+                            <option value="skew0214">Skew Map (0214)</option>
+                        </select>
+                    </div>
+
+                    <div class="range-row">
+                        <div class="range-head">
+                            <label class="range-name" for="n-slider">Polygon Sides (n)</label>
+                            <span id="n-val" class="range-value">16</span>
+                        </div>
+                        <input type="range" id="n-slider" class="range" min="5" max="60" value="16">
+                    </div>
+
+                    <div class="range-row" id="skip-row">
+                        <div class="range-head">
+                            <label class="range-name" id="skip-label" for="skip-slider">Bird Order k</label>
+                            <span id="skip-val" class="range-value">5</span>
+                        </div>
+                        <input type="range" id="skip-slider" class="range" min="1" max="29" value="5"
+                            aria-describedby="skip-hint">
+                        <p id="skip-hint" class="label-hint">Bird map <b>Δₖ</b> intersects (k+1)-diagonals (n &gt; 3k).</p>
+                    </div>
+
+                    <div class="range-row">
+                        <div class="range-head">
+                            <label class="range-name" for="rings-slider">Sewable Rings</label>
+                            <span id="rings-val" class="range-value">5</span>
+                        </div>
+                        <input type="range" id="rings-slider" class="range" min="1" max="16" value="5">
+                    </div>
+
+                    <div class="range-row">
+                        <div class="range-head">
+                            <label class="range-name" for="min-piece-slider">Min Piece Edge</label>
+                            <span id="min-piece-val" class="range-value">0.75"</span>
+                        </div>
+                        <input type="range" id="min-piece-slider" class="range" min="25" max="300" value="75" step="5">
+                    </div>
+
+                    <div class="range-row">
+                        <label class="range-name" for="shape-select">Initial Shape</label>
+                        <div class="control-row">
+                            <select id="shape-select" class="select-input">
+                                <option value="regular">Regular Polygon</option>
+                                <option value="random-convex">Random Convex</option>
+                                <option value="star">Star</option>
+                                <option value="irregular">Irregular</option>
+                            </select>
+                            <button type="button" id="reseed-btn" class="btn btn-add-alt" hidden
+                                title="Generate new random vertices">Reseed</button>
+                        </div>
+                    </div>
+
+                    <div class="range-row sub-control" id="star-radius-group" hidden>
+                        <div class="range-head">
+                            <label class="range-name" for="star-radius-slider">Star Inner Radius</label>
+                            <span id="star-radius-val" class="range-value">0.45</span>
+                        </div>
+                        <input type="range" id="star-radius-slider" class="range" min="15" max="85" value="45">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Crop &amp; Constraints</span>
+                    <div class="toggle-row">
+                        <button type="button" id="convex-toggle" class="toggle-btn active" aria-pressed="true"
+                            title="Keep vertices inside the contracting convex / k-bird region while dragging">Keep Convex</button>
+                        <button type="button" id="center-toggle" class="toggle-btn active" aria-pressed="true"
+                            title="Include the innermost n-gon as a single center medallion piece C0">Center Medallion</button>
+                    </div>
+                    <button type="button" id="clip-toggle" class="toggle-btn active" aria-pressed="true"
+                        title="Trim overhanging outer edges flush to the finished quilt rectangle">Clip Pieces to Quilt Frame</button>
+                </div>
+            </div>
+
+            <!-- TAB 2: FABRICS -->
+            <div id="tab-fabrics" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-fabrics">
+                <div>
+                    <h2 class="panel-title">Fabrics &amp; Palette</h2>
+                    <p class="panel-subtitle">Upload your fabric swatches or paint tiles individually.</p>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Upload Swatches</span>
+                    <div id="fabric-dropzone" class="fabric-dropzone" tabindex="0" role="button"
+                        aria-label="Upload fabric images (click or drag files)">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        <div class="dz-text">
+                            <strong>Upload Fabric Photos</strong>
+                            <span>Drop JPG/PNG swatches here or click to browse</span>
+                        </div>
+                    </div>
+                    <input type="file" id="fabric-upload-input" accept="image/*" multiple hidden>
+
+                    <div class="control-row">
+                        <button type="button" id="add-solid-btn" class="btn btn-add-alt">+ Add Solid Fabric</button>
+                        <button type="button" id="paint-mode-btn" class="toggle-btn" aria-pressed="false"
+                            title="Click quilt pieces directly to paint them with the active fabric">Paint Brush</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="range-head">
+                        <span class="control-label">Active Fabrics (<span id="fabric-count">8</span>)</span>
+                        <button type="button" id="clear-overrides-btn" class="link-btn" hidden>Reset Custom Paints</button>
+                    </div>
+                    <div id="fabric-list" class="fabric-list" role="list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Starter Fabric Packs</span>
+                    <div id="palette-grid" class="palettes" role="group" aria-label="Starter fabric packs">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Piece Assignment</span>
+                    <div class="range-row">
+                        <label class="range-name" for="pattern-mode-select">Coloring Pattern</label>
+                        <select id="pattern-mode-select" class="select-input">
+                            <option value="harmony">Swirl / Harmony</option>
+                            <option value="rings">Concentric Rings</option>
+                            <option value="spiral">Spiral Bands</option>
+                            <option value="checker">Alternating Checker</option>
+                            <option value="wedges">Radial Wedges</option>
+                            <option value="pinwheel">Pinwheel Pairs</option>
+                        </select>
+                    </div>
+                    <div class="range-row">
+                        <div class="range-head">
+                            <label class="range-name" for="tex-scale-slider">Print Scale</label>
+                            <span id="tex-scale-val" class="range-value">1.0×</span>
+                        </div>
+                        <input type="range" id="tex-scale-slider" class="range" min="30" max="250" value="100" step="5">
+                    </div>
+                    <button type="button" id="grain-align-toggle" class="toggle-btn active" aria-pressed="true"
+                        title="Rotate directional prints along each wedge's outer seam edge">Align Fabric Grain to Edge</button>
+                </div>
+            </div>
+
+            <!-- TAB 3: QUILT & GUIDE -->
+            <div id="tab-quilt" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-quilt">
+                <div>
+                    <h2 class="panel-title">Dimensions &amp; Guide</h2>
+                    <p class="panel-subtitle">Exact finished size, seam allowance, yardage, and cutting templates.</p>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Quilt Size</span>
+
+                    <div class="range-row">
+                        <label class="range-name" for="quilt-size-select">Standard Size</label>
+                        <select id="quilt-size-select" class="select-input">
+                            <option value="24x24">Mini / Cushion (24" × 24")</option>
+                            <option value="36x36">Wall Hanging (36" × 36")</option>
+                            <option value="48x48" selected>Lap Square (48" × 48")</option>
+                            <option value="50x60">Modern Throw (50" × 60")</option>
+                            <option value="68x88">Twin Bed (68" × 88")</option>
+                            <option value="88x92">Queen Bed (88" × 92")</option>
+                            <option value="custom">Custom Dimensions</option>
+                        </select>
+                    </div>
+
+                    <div class="dim-row">
+                        <label class="dim-field">
+                            <span>Width</span>
+                            <input type="number" id="quilt-w-input" class="num-input" min="12" max="120" step="1" value="48">
+                        </label>
+                        <label class="dim-field">
+                            <span>Height</span>
+                            <input type="number" id="quilt-h-input" class="num-input" min="12" max="120" step="1" value="48">
+                        </label>
+                        <div class="seg-options unit-seg" role="group" aria-label="Units">
+                            <button type="button" id="unit-in-btn" class="seg-opt active" aria-pressed="true">in</button>
+                            <button type="button" id="unit-cm-btn" class="seg-opt" aria-pressed="false">cm</button>
+                        </div>
+                    </div>
+
+                    <div class="range-row">
+                        <label class="range-name" for="seam-allowance-select">Seam Allowance</label>
+                        <select id="seam-allowance-select" class="select-input">
+                            <option value="0.25" selected>1/4" Standard Quilting</option>
+                            <option value="0.375">3/8" Generous (EPP / Heavy Linen)</option>
+                            <option value="0.5">1/2" Garment / Beginner</option>
+                        </select>
+                    </div>
+
+                    <div class="range-row">
+                        <div class="range-head">
+                            <label class="range-name" for="binding-slider">Binding Preview</label>
+                            <span id="binding-val" class="range-value">0.5"</span>
+                        </div>
+                        <input type="range" id="binding-slider" class="range" min="0" max="25" value="5" step="5">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Preview Options</span>
+                    <div class="toggle-row">
+                        <button type="button" id="seams-toggle" class="toggle-btn active" aria-pressed="true">Seam Lines</button>
+                        <button type="button" id="labels-toggle" class="toggle-btn" aria-pressed="false">Piece Labels</button>
+                        <button type="button" id="ruler-toggle" class="toggle-btn active" aria-pressed="true">Ruler Frame</button>
+                        <button type="button" id="weave-toggle" class="toggle-btn active" aria-pressed="true">Woven Cloth</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">Live Summary &amp; Export</span>
+                    <div id="yardage-quick-card" class="yardage-quick-card">
+                        <!-- Populated by JS -->
+                    </div>
+                    <button type="button" id="open-guide-btn" class="btn btn-primary">
+                        <span>Open Pattern &amp; Sewing Guide…</span>
+                    </button>
+                    <div class="control-row">
+                        <button type="button" id="download-svg-btn" class="btn btn-add-alt">Download Key SVG</button>
+                        <button type="button" id="export-png-btn" class="btn btn-add-alt">Export PNG</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Quilt Preset Gallery Modal -->
+    <div id="gallery-modal" class="example-modal" hidden>
+        <div class="example-modal-backdrop"></div>
+        <div class="example-modal-panel" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+            <div class="example-modal-head">
+                <h3 id="gallery-title">Quilt Pattern Gallery</h3>
+                <button type="button" class="example-modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="example-modal-body">
+                <div id="gallery-cats" class="gallery-cats" role="tablist" aria-label="Gallery categories"></div>
+                <div id="gallery-grid" class="gallery-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pattern, Yardage & Printable Templates Modal -->
+    <div id="guide-modal" class="example-modal" hidden>
+        <div class="example-modal-backdrop"></div>
+        <div class="example-modal-panel guide-modal-panel" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+            <div class="example-modal-head">
+                <div>
+                    <h3 id="guide-title">Pattern &amp; Sewing Instructions</h3>
+                    <p id="guide-subtitle" class="guide-sub"></p>
+                </div>
+                <div class="guide-head-actions">
+                    <button type="button" id="guide-print-btn" class="btn btn-primary btn-compact">Print 1:1 Pattern</button>
+                    <button type="button" class="example-modal-close" aria-label="Close">&times;</button>
+                </div>
+            </div>
+            <div class="guide-tabs" role="tablist" aria-label="Pattern guide sections">
+                <button type="button" class="gallery-cat-btn active" role="tab" aria-selected="true" data-guide-tab="yardage">Yardage &amp; Cutting</button>
+                <button type="button" class="gallery-cat-btn" role="tab" aria-selected="false" data-guide-tab="instructions">Sewing Instructions</button>
+                <button type="button" class="gallery-cat-btn" role="tab" aria-selected="false" data-guide-tab="templates">Printable Templates</button>
+            </div>
+            <div class="example-modal-body guide-body">
+                <div id="guide-pane-yardage" class="guide-pane active"></div>
+                <div id="guide-pane-instructions" class="guide-pane" hidden></div>
+                <div id="guide-pane-templates" class="guide-pane" hidden>
+                    <div class="tpl-toolbar">
+                        <label class="tpl-opt">
+                            <span>Template Style</span>
+                            <select id="tpl-mode-select" class="select-input">
+                                <option value="strips" selected>FPP Ring Strips</option>
+                                <option value="individual">Individual Pieces</option>
+                                <option value="keymap">Full Quilt Key Map</option>
+                            </select>
+                        </label>
+                        <label class="tpl-opt">
+                            <span>Paper Size</span>
+                            <select id="tpl-paper-select" class="select-input">
+                                <option value="letter" selected>US Letter (8.5" × 11")</option>
+                                <option value="a4">A4 (210 × 297 mm)</option>
+                            </select>
+                        </label>
+                        <button type="button" id="tpl-mirror-btn" class="toggle-btn active" aria-pressed="true"
+                            title="Mirror horizontally so Foundation Paper Piecing fronts match when sewn from the back">Mirror for FPP</button>
+                        <button type="button" id="tpl-download-btn" class="btn btn-add-alt btn-compact">Download Page SVG</button>
+                    </div>
+                    <div id="tpl-preview-pages" class="tpl-preview-pages"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="example-modal" hidden>
+        <div class="example-modal-backdrop"></div>
+        <div class="example-modal-panel narrow" role="dialog" aria-modal="true" aria-labelledby="help-title">
+            <div class="example-modal-head">
+                <h3 id="help-title">Quilting Workflow &amp; Shortcuts</h3>
+                <button type="button" class="example-modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="help-body">
+                <h4>1. Design Your Quilt Crop</h4>
+                <ul>
+                    <li>Pick a preset (<kbd>G</kbd>) or adjust <strong>Map Rule</strong>, <strong>Sides</strong>, and <strong>Sewable Rings</strong>.</li>
+                    <li>In <strong>Edit Shape</strong> mode, drag any outer vertex inside the quilt frame to sculpt your asymmetric or symmetric pentagram crop.</li>
+                    <li><strong>Drag</strong> empty cutting mat to pan; <strong>scroll</strong> to zoom; <strong>Shift-drag</strong> or right-drag to rotate the pattern relative to the frame; <strong>double-click</strong> to fit the quilt.</li>
+                </ul>
+                <h4>2. Upload &amp; Paint Your Fabrics</h4>
+                <ul>
+                    <li>Drop your own fabric photos anywhere onto the page or use <strong>Upload Fabric Photos</strong> in the <strong>Fabrics</strong> tab.</li>
+                    <li>Switch to <strong>Paint Fabric</strong> mode and click any tile to customize it (<kbd>Shift</kbd>-click paints an entire ring!).</li>
+                </ul>
+                <h4>3. Print 1:1 Templates &amp; Sew</h4>
+                <ul>
+                    <li>Open the <strong>Pattern Guide</strong> (<kbd>P</kbd>) for exact fabric yardage, ring-by-ring FPP sewing instructions, and 1:1 printable sheets with a <strong>1" × 1" scale check square</strong>.</li>
+                </ul>
+                <h4>Shortcuts</h4>
+                <ul>
+                    <li><kbd>G</kbd> — Open Quilt Gallery</li>
+                    <li><kbd>P</kbd> — Open Pattern &amp; Sewing Guide</li>
+                    <li><kbd>L</kbd> — Toggle Piece Labels</li>
+                    <li><kbd>0</kbd> — Fit Quilt to View</li>
+                    <li><kbd>+</kbd> / <kbd>-</kbd> — Add or remove sewable ring</li>
+                    <li><kbd>H</kbd> — Collapse / expand controls</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- True-Scale Print Target (hidden on screen, active only in @media print) -->
+    <div id="print-sheet" aria-hidden="true"></div>
+
+    <script src="geometry.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,781 @@
+/* ============================================================
+   Pentagram Quilt Studio — extensions to poincare-ui.css
+   ============================================================ */
+
+canvas#canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+/* Top-left Quilt HUD */
+#quilt-hud {
+    position: fixed;
+    top: var(--gap);
+    left: var(--gap);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 12px 14px;
+    max-width: 280px;
+}
+
+#hud-size {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(120deg, var(--ink) 20%, var(--accent) 80%, var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+#hud-meta {
+    margin-top: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+}
+
+.sew-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: var(--w05);
+    border: 1px solid var(--hairline);
+    color: var(--ink-dim);
+}
+
+.sew-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+}
+
+.sew-badge.warn .sew-dot {
+    background: #fbbf24;
+}
+
+.sew-badge.hard .sew-dot {
+    background: #f87171;
+}
+
+.hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+}
+
+.hud-actions .seg-options {
+    min-width: 170px;
+}
+
+.hud-actions .icon-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0;
+}
+
+/* Floating Piece Inspector Pill */
+#piece-inspector {
+    position: fixed;
+    top: var(--gap);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 8px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+}
+
+#piece-inspector[hidden] {
+    display: none;
+}
+
+.pi-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pi-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid var(--hairline-strong);
+    flex-shrink: 0;
+}
+
+.pi-id {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.pi-fabric {
+    font-size: 11px;
+    color: var(--ink-dim);
+}
+
+.pi-dims {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-dim);
+}
+
+/* Transport bar */
+#transport {
+    bottom: 40px;
+}
+
+.ring-readout {
+    cursor: default !important;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 9px 12px !important;
+}
+
+.stage-hint {
+    bottom: 12px;
+}
+
+/* Contextual sub-controls & hidden rows */
+.sub-control {
+    padding-left: 10px;
+    border-left: 2px solid var(--accent-line);
+}
+
+.control-row > .toggle-btn,
+.control-row > .btn-add-alt {
+    flex: 1;
+}
+
+.range-row[hidden],
+.btn[hidden],
+.example-card[hidden],
+.link-btn[hidden],
+.guide-pane[hidden] {
+    display: none !important;
+}
+
+/* Dimension inputs */
+.dim-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.dim-field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10.5px;
+    color: var(--ink-dim);
+}
+
+.num-input {
+    width: 100%;
+    padding: 7px 8px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.num-input:focus {
+    outline: none;
+    border-color: var(--accent-line);
+}
+
+.unit-seg {
+    min-width: 72px;
+    height: 32px;
+}
+
+/* Fabric Dropzone & Fabric List */
+.fabric-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    border: 1.5px dashed var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.fabric-dropzone:hover,
+.fabric-dropzone.dragover,
+body.dragover-stage .fabric-dropzone {
+    border-color: var(--accent);
+    background: var(--w08);
+    transform: translateY(-1px);
+}
+
+.dz-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 11.5px;
+}
+
+.dz-text span {
+    font-size: 10.5px;
+    color: var(--ink-dim);
+}
+
+.fabric-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.fab-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 7px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.fab-row:hover {
+    border-color: var(--hairline-strong);
+}
+
+.fab-row.brush {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.fab-swatch-wrap {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+    flex-shrink: 0;
+}
+
+.fab-swatch-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.fab-color-input {
+    position: absolute;
+    inset: -4px;
+    width: 34px;
+    height: 34px;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+}
+
+.fab-name-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.fab-name-input:focus {
+    outline: none;
+    background: var(--w08);
+}
+
+.fab-badge {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: var(--w08);
+    color: var(--ink-dim);
+}
+
+.fab-row.brush .fab-badge {
+    background: var(--accent);
+    color: #fff;
+}
+
+.fab-del-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-dim);
+    font-size: 14px;
+    line-height: 1;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.fab-del-btn:hover {
+    background: rgba(248, 113, 113, 0.2);
+    color: #f87171;
+}
+
+.link-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent-2);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+}
+
+.link-btn:hover {
+    text-decoration: underline;
+}
+
+/* Starter fabric packs (3-column cards) */
+.palettes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.pal {
+    display: grid;
+    gap: 4px;
+    padding: 5px 6px;
+    cursor: pointer;
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-sm);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-dim);
+    text-align: center;
+    transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.2s ease, background 0.15s ease;
+}
+
+.pal .sw {
+    display: flex;
+    height: 12px;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+}
+
+.pal .sw-stop {
+    flex: 1;
+    height: 100%;
+}
+
+.pal-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pal:hover {
+    border-color: var(--hairline-strong);
+    color: var(--ink);
+}
+
+.pal.active {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--ink);
+    box-shadow: 0 0 12px var(--accent-glow);
+}
+
+/* Live Yardage Quick Card */
+.yardage-quick-card {
+    padding: 9px 11px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-dim);
+}
+
+.yardage-quick-card strong {
+    color: var(--ink);
+}
+
+/* Gallery Modal */
+.gallery-open-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.gallery-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 0 10px;
+}
+
+.gallery-cat-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--w05);
+    border: 1px solid var(--hairline);
+    color: var(--ink-dim);
+    font-size: 11.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.gallery-cat-btn:hover {
+    background: var(--w08);
+    color: var(--ink);
+}
+
+.gallery-cat-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--ink);
+}
+
+#gallery-modal .example-modal-panel {
+    width: min(820px, calc(100vw - 32px));
+}
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    padding-bottom: 6px;
+}
+
+.gallery-card {
+    gap: 6px;
+    padding: 8px;
+}
+
+.gallery-thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+    background: var(--bg);
+}
+
+.gallery-thumb canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.gallery-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: #eef1f8;
+    background: rgba(10, 14, 26, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.gallery-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.gallery-tag {
+    font-size: 10px;
+    font-weight: 550;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--w05);
+    border: 1px solid var(--hairline);
+    color: var(--ink-dim);
+}
+
+/* Guide Modal */
+.guide-modal-panel {
+    width: min(920px, calc(100vw - 32px));
+    max-height: calc(100vh - 36px);
+    display: flex;
+    flex-direction: column;
+}
+
+.guide-sub {
+    margin: 2px 0 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+}
+
+.guide-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-compact {
+    padding: 7px 12px !important;
+    font-size: 12px !important;
+    width: auto !important;
+}
+
+.guide-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 18px 8px;
+    border-bottom: 1px solid var(--hairline);
+}
+
+.guide-body {
+    padding: 14px 18px 18px;
+    overflow-y: auto;
+}
+
+.yardage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-bottom: 14px;
+}
+
+.yardage-table th,
+.yardage-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--hairline);
+}
+
+.yardage-table th {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-dim);
+}
+
+.yt-fab-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.yt-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--hairline-strong);
+    flex-shrink: 0;
+}
+
+.supplies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.supply-card {
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+}
+
+.supply-card h4 {
+    margin: 0 0 4px;
+    font-size: 12px;
+    color: var(--ink);
+}
+
+.supply-card p {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--ink-dim);
+    line-height: 1.45;
+}
+
+.instr-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.instr-step {
+    padding: 12px 14px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+}
+
+.instr-step h4 {
+    margin: 0 0 5px;
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.instr-step p,
+.instr-step li {
+    font-size: 12px;
+    color: var(--ink-dim);
+    line-height: 1.55;
+    margin: 0;
+}
+
+.instr-step ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+.tpl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.tpl-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--ink-dim);
+    min-width: 170px;
+}
+
+.tpl-preview-pages {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+}
+
+.tpl-page-frame {
+    width: 100%;
+    max-width: 720px;
+    background: #ffffff;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+
+.tpl-page-frame svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+#control-panel.collapsed #gallery-btn,
+#control-panel.collapsed #guide-hdr-btn {
+    display: none;
+}
+
+#print-sheet {
+    display: none;
+}
+
+/* True 1:1 Print Rules */
+@media print {
+    @page {
+        margin: 0;
+    }
+
+    body > main,
+    body > aside,
+    .example-modal {
+        display: none !important;
+    }
+
+    #print-sheet {
+        display: block !important;
+        background: #ffffff !important;
+    }
+
+    .print-page {
+        page-break-after: always;
+        break-after: page;
+        padding: 0;
+        margin: 0;
+    }
+
+    .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+    }
+
+    .print-page-guide {
+        padding: 0.55in;
+        font-family: Inter, sans-serif;
+        color: #111827;
+        font-size: 10.5pt;
+        line-height: 1.45;
+    }
+}
+
+@media (max-width: 860px) {
+    #quilt-hud {
+        padding: 10px 12px;
+    }
+
+    #hud-size {
+        font-size: 22px;
+    }
+
+    #transport {
+        bottom: 18px;
+    }
+
+    .stage-hint {
+        display: none;
+    }
+}
