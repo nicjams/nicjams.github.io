@@ -1,6 +1,117 @@
 /* ============================================================
-   Pentagram Quilt Studio — extensions to poincare-ui.css
+   Pentagram Quilt — extensions and overrides for poincare-ui.css
    ============================================================ */
+
+/* Unified flat surfaces & restrained interactive states */
+#control-panel,
+.glass-card,
+.example-modal-panel {
+    background: var(--glass);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.52);
+}
+
+.example-modal-panel {
+    background: var(--glass-strong);
+}
+
+.pill {
+    background: var(--glass);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.45);
+}
+
+.pill:hover {
+    transform: none;
+    border-color: var(--accent-line);
+    box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.45);
+}
+
+.pill.on,
+.pill.active,
+.tab-btn.active,
+.toggle-btn.active,
+.seg-opt.active,
+.seg-opt.selected,
+.icon-btn.active,
+.icon-btn.selected,
+.btn-primary {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--ink);
+    box-shadow: none;
+}
+
+.btn-primary:hover {
+    background: rgba(129, 140, 248, 0.24);
+    box-shadow: none;
+}
+
+.btn-add-alt {
+    background: var(--w05);
+    border-color: var(--hairline-strong);
+    color: var(--ink);
+}
+
+.btn-add-alt:hover {
+    background: var(--w08);
+    border-color: var(--hairline-strong);
+    box-shadow: none;
+}
+
+.panel-title {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: var(--ink);
+}
+
+input[type="range"].range::-webkit-slider-thumb,
+.range-row input[type="range"]::-webkit-slider-thumb {
+    box-shadow: none;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+input[type="range"].range::-moz-range-thumb,
+.range-row input[type="range"]::-moz-range-thumb {
+    box-shadow: none;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.example-card:hover {
+    transform: none;
+}
+
+html.light #control-panel,
+html.light .glass-card,
+html.light .glass-chip,
+html.light .pill {
+    background: var(--glass);
+    border-color: var(--hairline-strong);
+    box-shadow: 0 12px 32px -14px rgba(23, 28, 43, 0.16);
+}
+
+html.light .example-modal-panel {
+    background: var(--glass-strong);
+    border-color: var(--hairline-strong);
+    box-shadow: 0 20px 48px -16px rgba(23, 28, 43, 0.22);
+}
+
+html.light .tab-btn.active,
+html.light .toggle-btn.active,
+html.light .seg-opt.active,
+html.light .pill.on,
+html.light .pill.active,
+html.light .btn-primary {
+    background: var(--accent-soft);
+    box-shadow: none;
+}
+
+html.light .btn-primary:hover {
+    background: rgba(99, 102, 241, 0.22);
+    box-shadow: none;
+}
 
 canvas#canvas {
     position: fixed;
@@ -10,84 +121,6 @@ canvas#canvas {
     z-index: 1;
     cursor: crosshair;
     touch-action: none;
-}
-
-/* Top-left Quilt HUD */
-#quilt-hud {
-    position: fixed;
-    top: var(--gap);
-    left: var(--gap);
-    z-index: 60;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    padding: 12px 14px;
-    max-width: 280px;
-}
-
-#hud-size {
-    font-size: 26px;
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    background: linear-gradient(120deg, var(--ink) 20%, var(--accent) 80%, var(--accent-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-#hud-meta {
-    margin-top: 0;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-dim);
-}
-
-.sew-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 600;
-    background: var(--w05);
-    border: 1px solid var(--hairline);
-    color: var(--ink-dim);
-}
-
-.sew-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #34d399;
-}
-
-.sew-badge.warn .sew-dot {
-    background: #fbbf24;
-}
-
-.sew-badge.hard .sew-dot {
-    background: #f87171;
-}
-
-.hud-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 3px;
-}
-
-.hud-actions .seg-options {
-    min-width: 170px;
-}
-
-.hud-actions .icon-btn {
-    min-width: 30px;
-    height: 30px;
-    padding: 0;
 }
 
 /* Floating Piece Inspector Pill */
@@ -127,11 +160,6 @@ canvas#canvas {
     font-size: 12px;
     font-weight: 700;
     color: var(--ink);
-}
-
-.pi-fabric {
-    font-size: 11px;
-    color: var(--ink-dim);
 }
 
 .pi-dims {
@@ -209,11 +237,6 @@ canvas#canvas {
     border-color: var(--accent-line);
 }
 
-.unit-seg {
-    min-width: 72px;
-    height: 32px;
-}
-
 /* Fabric Dropzone & Fabric List */
 .fabric-dropzone {
     display: flex;
@@ -221,19 +244,18 @@ canvas#canvas {
     gap: 10px;
     padding: 10px 12px;
     border-radius: var(--r-sm);
-    border: 1.5px dashed var(--accent-line);
-    background: var(--accent-soft);
+    border: 1px dashed var(--hairline-strong);
+    background: var(--field-bg);
     color: var(--ink);
     cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .fabric-dropzone:hover,
 .fabric-dropzone.dragover,
 body.dragover-stage .fabric-dropzone {
-    border-color: var(--accent);
-    background: var(--w08);
-    transform: translateY(-1px);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
 }
 
 .dz-text {
@@ -249,44 +271,31 @@ body.dragover-stage .fabric-dropzone {
 }
 
 .fabric-list {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    max-height: 220px;
-    overflow-y: auto;
-    padding-right: 2px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
 }
 
-.fab-row {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 5px 7px;
-    border-radius: var(--r-sm);
-    background: var(--field-bg);
-    border: 1px solid var(--hairline);
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.fab-row:hover {
-    border-color: var(--hairline-strong);
-}
-
-.fab-row.brush {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
-    box-shadow: 0 0 10px var(--accent-glow);
-}
-
-.fab-swatch-wrap {
+.fab-tile {
     position: relative;
-    width: 26px;
-    height: 26px;
-    border-radius: 5px;
-    overflow: hidden;
+    aspect-ratio: 1;
+    width: 100%;
+    padding: 0;
+    border-radius: var(--r-sm);
     border: 1px solid var(--hairline-strong);
-    flex-shrink: 0;
+    background: var(--field-bg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fab-tile:hover {
+    border-color: var(--ink-dim);
+}
+
+.fab-tile.brush {
+    border: 2px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--accent-line);
 }
 
 .fab-swatch-img {
@@ -298,68 +307,48 @@ body.dragover-stage .fabric-dropzone {
 
 .fab-color-input {
     position: absolute;
-    inset: -4px;
-    width: 34px;
-    height: 34px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
     border: none;
     padding: 0;
-    cursor: pointer;
-    background: transparent;
-}
-
-.fab-name-input {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    background: transparent;
-    color: var(--ink);
-    font-size: 11.5px;
-    font-weight: 500;
-    padding: 2px 4px;
-    border-radius: 4px;
-}
-
-.fab-name-input:focus {
-    outline: none;
-    background: var(--w08);
-}
-
-.fab-badge {
-    font-family: var(--mono);
-    font-size: 9.5px;
-    font-weight: 600;
-    padding: 2px 5px;
-    border-radius: 999px;
-    background: var(--w08);
-    color: var(--ink-dim);
-}
-
-.fab-row.brush .fab-badge {
-    background: var(--accent);
-    color: #fff;
 }
 
 .fab-del-btn {
-    border: none;
-    background: transparent;
-    color: var(--ink-dim);
-    font-size: 14px;
-    line-height: 1;
-    width: 22px;
-    height: 22px;
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
+    background: rgba(10, 14, 26, 0.72);
+    color: #eef1f8;
+    font-size: 12px;
+    line-height: 1;
+    opacity: 0;
     cursor: pointer;
+    transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.fab-tile:hover .fab-del-btn,
+.fab-tile:focus-within .fab-del-btn {
+    opacity: 1;
 }
 
 .fab-del-btn:hover {
-    background: rgba(248, 113, 113, 0.2);
-    color: #f87171;
+    background: #dc2626;
+    color: #ffffff;
 }
 
 .link-btn {
     border: none;
     background: transparent;
-    color: var(--accent-2);
+    color: var(--ink-dim);
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
@@ -367,10 +356,11 @@ body.dragover-stage .fabric-dropzone {
 }
 
 .link-btn:hover {
+    color: var(--ink);
     text-decoration: underline;
 }
 
-/* Starter fabric packs (3-column cards) */
+/* Swatch-only color palettes */
 .palettes {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -378,23 +368,18 @@ body.dragover-stage .fabric-dropzone {
 }
 
 .pal {
-    display: grid;
-    gap: 4px;
-    padding: 5px 6px;
+    display: block;
+    padding: 4px;
     cursor: pointer;
     background: var(--field-bg);
     border: 1px solid var(--hairline);
     border-radius: var(--r-sm);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--ink-dim);
-    text-align: center;
-    transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.2s ease, background 0.15s ease;
+    transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .pal .sw {
     display: flex;
-    height: 12px;
+    height: 20px;
     border-radius: 4px;
     overflow: hidden;
     border: 1px solid var(--hairline-strong);
@@ -405,22 +390,14 @@ body.dragover-stage .fabric-dropzone {
     height: 100%;
 }
 
-.pal-name {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.pal:hover {
+.pal:hover,
+.pal:focus-visible {
     border-color: var(--hairline-strong);
-    color: var(--ink);
 }
 
 .pal.active {
     border-color: var(--accent-line);
     background: var(--accent-soft);
-    color: var(--ink);
-    box-shadow: 0 0 12px var(--accent-glow);
 }
 
 /* Live Yardage Quick Card */
@@ -436,6 +413,13 @@ body.dragover-stage .fabric-dropzone {
 
 .yardage-quick-card strong {
     color: var(--ink);
+}
+
+.auto-stop-note {
+    display: block;
+    margin-top: 4px;
+    color: var(--warning);
+    font-size: 11px;
 }
 
 /* Gallery Modal */
@@ -456,7 +440,7 @@ body.dragover-stage .fabric-dropzone {
 
 .gallery-cat-btn {
     padding: 5px 11px;
-    border-radius: 999px;
+    border-radius: var(--r-sm);
     background: var(--w05);
     border: 1px solid var(--hairline);
     color: var(--ink-dim);
@@ -555,18 +539,6 @@ body.dragover-stage .fabric-dropzone {
     color: var(--ink-dim);
 }
 
-.guide-head-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.btn-compact {
-    padding: 7px 12px !important;
-    font-size: 12px !important;
-    width: auto !important;
-}
-
 .guide-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -605,16 +577,26 @@ body.dragover-stage .fabric-dropzone {
     display: flex;
     align-items: center;
     gap: 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--ink);
 }
 
-.yt-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
+.yt-swatch {
+    width: 28px;
+    height: 18px;
+    border-radius: 4px;
     border: 1px solid var(--hairline-strong);
+    overflow: hidden;
     flex-shrink: 0;
+}
+
+.yt-swatch img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .supplies-grid {
@@ -675,102 +657,150 @@ body.dragover-stage .fabric-dropzone {
     padding-left: 18px;
 }
 
-.tpl-toolbar {
+.spec-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.spec-note {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-dim);
+}
+
+.spec-note strong {
+    color: var(--ink);
+}
+
+.cut-cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cut-fabric-card {
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cut-fabric-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cut-fabric-meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
     gap: 10px;
-    margin-bottom: 12px;
-}
-
-.tpl-opt {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex: 1;
+    font-family: var(--mono);
     font-size: 11px;
     color: var(--ink-dim);
-    min-width: 170px;
 }
 
-.tpl-preview-pages {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    align-items: center;
+.cut-fabric-meta strong {
+    color: var(--ink);
 }
 
-.tpl-page-frame {
+.cut-export-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+    width: auto;
+}
+
+.cut-svg-frame {
     width: 100%;
-    max-width: 720px;
-    background: #ffffff;
     border-radius: var(--r-sm);
-    border: 1px solid var(--hairline-strong);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--hairline);
+    background: #ffffff;
     overflow: hidden;
 }
 
-.tpl-page-frame svg {
+.cut-svg-frame svg {
     display: block;
     width: 100%;
     height: auto;
 }
 
+.cut-details summary {
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-dim);
+    user-select: none;
+}
+
+.cut-details summary:hover {
+    color: var(--ink);
+}
+
+.cut-details[open] summary {
+    margin-bottom: 8px;
+}
+
+.cut-details .yardage-table {
+    margin-bottom: 0;
+}
+
+/* Welcome & Gift Card Modal */
+.welcome-modal-panel {
+    width: min(410px, calc(100vw - 32px));
+}
+
+.welcome-body {
+    padding: 16px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.gift-msg {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.gift-code-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: var(--field-bg);
+    border: 1px solid var(--hairline-strong);
+}
+
+.gift-code {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    user-select: all;
+}
+
 #control-panel.collapsed #gallery-btn,
-#control-panel.collapsed #guide-hdr-btn {
+#control-panel.collapsed #guide-hdr-btn,
+#control-panel.collapsed #save-hdr-btn {
     display: none;
-}
-
-#print-sheet {
-    display: none;
-}
-
-/* True 1:1 Print Rules */
-@media print {
-    @page {
-        margin: 0;
-    }
-
-    body > main,
-    body > aside,
-    .example-modal {
-        display: none !important;
-    }
-
-    #print-sheet {
-        display: block !important;
-        background: #ffffff !important;
-    }
-
-    .print-page {
-        page-break-after: always;
-        break-after: page;
-        padding: 0;
-        margin: 0;
-    }
-
-    .print-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
-    }
-
-    .print-page-guide {
-        padding: 0.55in;
-        font-family: Inter, sans-serif;
-        color: #111827;
-        font-size: 10.5pt;
-        line-height: 1.45;
-    }
 }
 
 @media (max-width: 860px) {
-    #quilt-hud {
-        padding: 10px 12px;
-    }
-
-    #hud-size {
-        font-size: 22px;
-    }
-
     #transport {
         bottom: 18px;
     }

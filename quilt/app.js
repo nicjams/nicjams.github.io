@@ -22,18 +22,9 @@
     const $ = id => document.getElementById(id);
 
     // ─── DOM Refs ────────────────────────────────────────────
-    const hudSize = $('hud-size');
-    const hudMeta = $('hud-meta');
-    const sewBadge = $('sewability-badge');
-    const sewText = $('sewability-text');
-    const toolEditBtn = $('tool-edit-btn');
-    const toolPaintBtn = $('tool-paint-btn');
-    const resetViewBtn = $('reset-view-btn');
-
     const pieceInspector = $('piece-inspector');
     const piSwatch = $('pi-swatch');
     const piId = $('pi-id');
-    const piFabric = $('pi-fabric');
     const piDims = $('pi-dims');
 
     const ringDecBtn = $('ring-dec-btn');
@@ -60,9 +51,6 @@
     const starRadGroup = $('star-radius-group');
     const starRadSlider = $('star-radius-slider');
     const starRadVal = $('star-radius-val');
-    const convexToggle = $('convex-toggle');
-    const centerToggle = $('center-toggle');
-    const clipToggle = $('clip-toggle');
 
     // Fabrics tab
     const fabricDropzone = $('fabric-dropzone');
@@ -82,140 +70,67 @@
     const quiltSizeSelect = $('quilt-size-select');
     const quiltWInput = $('quilt-w-input');
     const quiltHInput = $('quilt-h-input');
-    const unitInBtn = $('unit-in-btn');
-    const unitCmBtn = $('unit-cm-btn');
     const seamAllowanceSelect = $('seam-allowance-select');
     const bindingSlider = $('binding-slider');
     const bindingVal = $('binding-val');
-    const seamsToggle = $('seams-toggle');
     const labelsToggle = $('labels-toggle');
-    const rulerToggle = $('ruler-toggle');
-    const weaveToggle = $('weave-toggle');
     const yardageQuickCard = $('yardage-quick-card');
     const openGuideBtn = $('open-guide-btn');
+    const saveDesignBtn = $('save-design-btn');
+    const loadDesignBtn = $('load-design-btn');
+    const loadDesignInput = $('load-design-input');
     const downloadSvgBtn = $('download-svg-btn');
     const exportPngBtn = $('export-png-btn');
 
-    // Modals & Print
+    // Modals
     const galleryBtn = $('gallery-btn');
     const guideHdrBtn = $('guide-hdr-btn');
+    const saveHdrBtn = $('save-hdr-btn');
     const guideModal = $('guide-modal');
     const guideSubtitle = $('guide-subtitle');
-    const guidePrintBtn = $('guide-print-btn');
-    const guidePaneYardage = $('guide-pane-yardage');
-    const guidePaneInstructions = $('guide-pane-instructions');
-    const guidePaneTemplates = $('guide-pane-templates');
-    const tplModeSelect = $('tpl-mode-select');
-    const tplPaperSelect = $('tpl-paper-select');
-    const tplMirrorBtn = $('tpl-mirror-btn');
-    const tplDownloadBtn = $('tpl-download-btn');
-    const tplPreviewPages = $('tpl-preview-pages');
-    const printSheet = $('print-sheet');
+    const guidePaneCutting = $('guide-pane-cutting');
+    const guidePaneAssembly = $('guide-pane-assembly');
+    const guidePaneTotals = $('guide-pane-totals');
+    const welcomeModal = $('welcome-modal');
+    const giftCopyBtn = $('gift-copy-btn');
+    const welcomeAsk = $('welcome-ask');
+    const welcomeGift = $('welcome-gift');
+    const welcomeForm = $('welcome-form');
+    const welcomeNameInput = $('welcome-name-input');
+    const welcomeSkipBtn = $('welcome-skip-btn');
+    const welcomeDoneBtn = $('welcome-done-btn');
 
-    // ─── Starter Fabric Packs ────────────────────────────────
+    // ─── Palettes (color swatches only) ──────────────────────
     const FABRIC_PACKS = {
-        blueHarmony: {
-            name: 'Blue Harmony',
-            fabrics: [
-                { name: 'Midnight Indigo', color: '#0e2454' },
-                { name: 'Cobalt Cotton', color: '#1b50a8' },
-                { name: 'Delft Cerulean', color: '#3b82d6' },
-                { name: 'Sky Chambray', color: '#7eb8f0' },
-                { name: 'Ice Mist', color: '#dbeafe' },
-                { name: 'Prussian Ink', color: '#103470' },
-            ],
-        },
-        japaneseIndigo: {
-            name: 'Indigo & Flax',
-            fabrics: [
-                { name: 'Aizome Deep', color: '#182b49' },
-                { name: 'Steel Indigo', color: '#375a7f' },
-                { name: 'Natural Flax', color: '#e5dcc8' },
-                { name: 'Persimmon Clay', color: '#c4512d' },
-                { name: 'Washed Denim', color: '#6b91b8' },
-                { name: 'Unbleached Cream', color: '#f5efe2' },
-            ],
-        },
-        solarisBatiks: {
-            name: 'Solaris Batiks',
-            fabrics: [
-                { name: 'Garnet Silk', color: '#8f1623' },
-                { name: 'Vermilion Batik', color: '#cf3428' },
-                { name: 'Tangerine Spice', color: '#eb6c1c' },
-                { name: 'Marigold Gold', color: '#f5b027' },
-                { name: 'Saffron Cream', color: '#fce38a' },
-                { name: 'Deep Aubergine', color: '#421629' },
-            ],
-        },
-        emeraldBotanical: {
-            name: 'Emerald Fern',
-            fabrics: [
-                { name: 'Pine Shadow', color: '#0d3b26' },
-                { name: 'Kelly Meadow', color: '#1b7a43' },
-                { name: 'Chartreuse Leaf', color: '#6dbf47' },
-                { name: 'Linen Parchment', color: '#f2f0e4' },
-                { name: 'Sage Mist', color: '#a3c9a8' },
-                { name: 'Forest Moss', color: '#27593d' },
-            ],
-        },
-        amethystLinen: {
-            name: 'Amethyst Linen',
-            fabrics: [
-                { name: 'Plum Dusk', color: '#3f274c' },
-                { name: 'Mauve Heather', color: '#8c5b7c' },
-                { name: 'Rose Clay', color: '#d47c88' },
-                { name: 'Oatmeal Weave', color: '#eadcc7' },
-                { name: 'Slate Violet', color: '#65598a' },
-                { name: 'Teal Accent', color: '#3b737b' },
-            ],
-        },
-        archivalCottons: {
-            name: 'Museum Print',
-            fabrics: [
-                { name: 'Prussian Blue', color: '#1f4e96' },
-                { name: 'Rust Madder', color: '#b83b28' },
-                { name: 'Verdigris Teal', color: '#1b7365' },
-                { name: 'Ochre Gold', color: '#b87b1e' },
-                { name: 'Bone Muslin', color: '#efe8d8' },
-                { name: 'Charcoal Ink', color: '#2a303c' },
-            ],
-        },
-        hiroshigePrints: {
-            name: 'Hiroshige',
-            fabrics: [
-                { name: 'Seafoam Print', color: '#89c2c9' },
-                { name: 'Burnt Persimmon', color: '#e27d3b' },
-                { name: 'Harbor Blue', color: '#345e87' },
-                { name: 'Apricot Glow', color: '#f2a74b' },
-                { name: 'Ivory Cotton', color: '#f6ebd4' },
-                { name: 'Coral Dye', color: '#d9534f' },
-            ],
-        },
-        nordicFlannel: {
-            name: 'Nordic Flannel',
-            fabrics: [
-                { name: 'Midnight Wool', color: '#262d3d' },
-                { name: 'Storm Blue', color: '#56759c' },
-                { name: 'Frost Chambray', color: '#9bc4d4' },
-                { name: 'Birch Cream', color: '#eceff4' },
-                { name: 'Lingonberry', color: '#b8545d' },
-                { name: 'Amber Ochre', color: '#dfb86c' },
-            ],
-        },
-        tiepoloWarm: {
-            name: 'Tiepolo Warm',
-            fabrics: [
-                { name: 'Venetian Red', color: '#a83424' },
-                { name: 'Terracotta Silk', color: '#de7841' },
-                { name: 'Mediterranean', color: '#286491' },
-                { name: 'Almond Muslin', color: '#f2d9aa' },
-                { name: 'Olive Damask', color: '#788448' },
-                { name: 'Saffron Honey', color: '#e8a84d' },
-            ],
-        },
+        blueHarmony: ['#0e2454', '#1b50a8', '#3b82d6', '#7eb8f0', '#dbeafe', '#103470'],
+        japaneseIndigo: ['#182b49', '#375a7f', '#e5dcc8', '#c4512d', '#6b91b8', '#f5efe2'],
+        solarisBatiks: ['#8f1623', '#cf3428', '#eb6c1c', '#f5b027', '#fce38a', '#421629'],
+        emeraldBotanical: ['#0d3b26', '#1b7a43', '#6dbf47', '#f2f0e4', '#a3c9a8', '#27593d'],
+        amethystLinen: ['#3f274c', '#8c5b7c', '#d47c88', '#eadcc7', '#65598a', '#3b737b'],
+        archivalCottons: ['#1f4e96', '#b83b28', '#1b7365', '#b87b1e', '#efe8d8', '#2a303c'],
+        hiroshigePrints: ['#89c2c9', '#e27d3b', '#345e87', '#f2a74b', '#f6ebd4', '#d9534f'],
+        nordicFlannel: ['#262d3d', '#56759c', '#9bc4d4', '#eceff4', '#b8545d', '#dfb86c'],
+        tiepoloWarm: ['#a83424', '#de7841', '#286491', '#f2d9aa', '#788448', '#e8a84d'],
     };
 
     const UPLOAD_STORAGE_KEY = 'pentagramQuilt.uploads.v1';
+    const WELCOME_SEEN_KEY = 'pentagramQuilt.welcomeSeen.v1';
+
+    function hasSeenWelcome() {
+        try {
+            return localStorage.getItem(WELCOME_SEEN_KEY) === '1';
+        } catch {
+            return false;
+        }
+    }
+
+    function markWelcomeSeen() {
+        try {
+            localStorage.setItem(WELCOME_SEEN_KEY, '1');
+        } catch {
+            // ignore storage errors
+        }
+    }
 
     // ─── State ───────────────────────────────────────────────
     const cfg = {
@@ -235,7 +150,6 @@
         grainAlign: true,
         quiltW: 48,
         quiltH: 48,
-        unit: 'in',
         seamAllowanceIn: 0.25,
         bindingWidthIn: 0.5,
         showSeams: true,
@@ -247,7 +161,7 @@
     };
 
     let basePolygon = []; // in quilt-space inches
-    let fabrics = []; // { id, name, type: 'solid'|'image', color, dataUrl, tileCanvas, pattern }
+    let fabrics = []; // { id, type: 'solid'|'image', color, dataUrl, tileCanvas, pattern }
     let activeBrushIdx = 0;
     let customOverrides = {}; // pieceId -> fabricIdx
 
@@ -276,11 +190,8 @@
     let rafId = null;
 
     // Guide modal state
-    let activeGuideTab = 'yardage';
-    let tplMode = 'strips';
-    let tplPaper = 'letter';
-    let tplMirror = true;
-    let cachedTemplatesSVGs = [];
+    let activeGuideTab = 'cutting';
+    let cachedFabricCutSVGs = {};
     let currentPresetId = null;
     let galleryBuilt = false;
     let activeGalleryCat = 'all';
@@ -344,16 +255,15 @@
     }
 
     function loadPackFabrics(packKey, preserveUploads = true) {
-        const pack = FABRIC_PACKS[packKey] || FABRIC_PACKS.blueHarmony;
+        const colors = FABRIC_PACKS[packKey] || FABRIC_PACKS.blueHarmony;
         cfg.packKey = packKey;
 
         const uploaded = preserveUploads ? fabrics.filter(f => f.type === 'image') : [];
-        const packItems = pack.fabrics.map((item, idx) => {
+        const packItems = colors.map((color, idx) => {
             const fab = {
                 id: `pack-${packKey}-${idx}-${Date.now()}`,
-                name: item.name,
                 type: 'solid',
-                color: item.color,
+                color,
                 dataUrl: null,
                 tileCanvas: null,
                 pattern: null,
@@ -388,7 +298,6 @@
                     t.drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
                     const fab = {
                         id: item.id || `upload-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-                        name: item.name || 'Uploaded Fabric',
                         type: 'image',
                         color: item.color || '#64748b',
                         dataUrl: item.dataUrl,
@@ -413,7 +322,7 @@
             const uploads = fabrics
                 .filter(f => f.type === 'image' && f.dataUrl)
                 .slice(0, 12)
-                .map(f => ({ id: f.id, name: f.name, color: f.color, dataUrl: f.dataUrl }));
+                .map(f => ({ id: f.id, color: f.color, dataUrl: f.dataUrl }));
             localStorage.setItem(UPLOAD_STORAGE_KEY, JSON.stringify(uploads));
         } catch (_) {
             /* quota full */
@@ -451,11 +360,9 @@
                     const toHex = v => Math.max(0, Math.min(255, Math.round(v / Math.max(1, count)))).toString(16).padStart(2, '0');
                     const avgHex = `#${toHex(rSum)}${toHex(gSum)}${toHex(bSum)}`;
                     const dataUrl = tile.toDataURL('image/jpeg', 0.85);
-                    const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 26) || `Fabric ${fabrics.length + 1}`;
 
                     const fab = {
                         id: `upload-${Date.now()}-${offset}-${Math.random().toString(16).slice(2, 6)}`,
-                        name: cleanName,
                         type: 'image',
                         color: avgHex,
                         dataUrl,
@@ -477,14 +384,10 @@
 
     // ─── Units & Coordinate Helpers ──────────────────────────
     function fmtDim(inches, decimals = 1) {
-        if (cfg.unit === 'cm') return `${(inches * 2.54).toFixed(decimals)} cm`;
         return `${inches.toFixed(decimals)}"`;
     }
 
     function fmtQuiltBox() {
-        if (cfg.unit === 'cm') {
-            return `${Math.round(cfg.quiltW * 2.54)} × ${Math.round(cfg.quiltH * 2.54)} cm`;
-        }
         return `${cfg.quiltW}" × ${cfg.quiltH}"`;
     }
 
@@ -497,12 +400,14 @@
 
     function fitQuiltToView() {
         const rightPad = W > 860 ? getPanelOccupiedRight() : 28;
-        const leftPad = W > 860 ? 290 : 28;
+        const leftPad = 28;
         const topPad = 76;
         const bottomPad = 105;
         const availW = Math.max(180, W - rightPad - leftPad);
         const availH = Math.max(180, H - topPad - bottomPad);
-        const s = Math.min(availW / (cfg.quiltW + cfg.bindingWidthIn * 2 + 4), availH / (cfg.quiltH + cfg.bindingWidthIn * 2 + 4));
+        const outerPadW = Math.max(12, cfg.quiltW * 0.28);
+        const outerPadH = Math.max(12, cfg.quiltH * 0.28);
+        const s = Math.min(availW / (cfg.quiltW + cfg.bindingWidthIn * 2 + outerPadW), availH / (cfg.quiltH + cfg.bindingWidthIn * 2 + outerPadH));
         view.scale = Math.max(2.5, Math.min(40, s));
         const shiftX = (leftPad - rightPad) * 0.5;
         view.x = W * 0.5 + shiftX;
@@ -626,7 +531,7 @@
             fabrics,
             cfg.quiltW,
             cfg.quiltH,
-            cfg.bindingWidthIn > 0 ? +(cfg.bindingWidthIn * 4 + 0.5).toFixed(2) : 0
+            cfg.bindingWidthIn
         );
 
         syncHudAndSummary();
@@ -636,34 +541,30 @@
         markDirty();
     }
 
+    function fmtArea(sqIn) {
+        return `${sqIn.toFixed(1)} in²`;
+    }
+
+    function fmtFabricLength(yards) {
+        return `~${yards.toFixed(2)} yd`;
+    }
+
     function syncHudAndSummary() {
         if (!buildResult || !yardageResult) return;
         const m = buildResult.metrics;
-        hudSize.textContent = fmtQuiltBox();
-        const ruleStr = cfg.mapType === 'bird'
-            ? `Δ${cfg.birdK}`
-            : (cfg.mapType === 'skew0214' ? '(0214)' : `skip ${cfg.skip}`);
-        hudMeta.textContent = `${cfg.n}-gon · ${ruleStr} · ${m.pieceCount} pcs · ${buildResult.actualRings} rings`;
         ringPillLabel.textContent = `${buildResult.actualRings} Rings`;
-
-        sewBadge.classList.remove('warn', 'hard');
-        if (m.difficulty.startsWith('Intermediate')) sewBadge.classList.add('warn');
-        else if (m.difficulty.startsWith('Challenging')) sewBadge.classList.add('hard');
-        sewText.textContent = `${m.difficulty} · min ${fmtDim(m.smallestEdge, 2)}`;
 
         clearOverridesBtn.hidden = Object.keys(customOverrides).length === 0;
 
         const usedFabs = yardageResult.perFabric.filter(f => f.pieceCount > 0);
-        const totalTopYds = yardageResult.totalPieceYards.toFixed(2);
+        const totalLengthStr = fmtFabricLength(yardageResult.totalPieceYards);
         const autoNote = buildResult.autoStoppedReason
-            ? `<br><span style="color:#fbbf24">${buildResult.autoStoppedReason}</span>`
+            ? `<span class="auto-stop-note">${buildResult.autoStoppedReason}</span>`
             : '';
 
         yardageQuickCard.innerHTML =
-            `<strong>${m.pieceCount}</strong> pieces across <strong>${usedFabs.length}</strong> fabrics · ` +
-            `Top est. <strong>~${totalTopYds} yds</strong> (42" WOF, +25% waste)<br>` +
-            `Backing: <strong>${yardageResult.backing.recommendedCut}</strong> · ` +
-            `Batting: <strong>${yardageResult.batting.wIn}" × ${yardageResult.batting.hIn}"</strong>` +
+            `<strong>${m.pieceCount}</strong> pieces · <strong>${usedFabs.length}</strong> fabrics · est. <strong>${totalLengthStr}</strong> total (42" wide, +25% extra)<br>` +
+            `Min edge <strong>${fmtDim(m.smallestEdge, 2)}</strong> · Min angle <strong>${Math.round(m.sharpestAngle)}°</strong>` +
             autoNote;
     }
 
@@ -703,7 +604,7 @@
     function drawRulerOverlay(qw, qh, bind) {
         const isLight = document.documentElement.classList.contains('light');
         const tickCol = isLight ? 'rgba(30,41,59,0.55)' : 'rgba(203,213,225,0.55)';
-        const step = cfg.unit === 'cm' ? (10 / 2.54) : 6;
+        const step = 6;
         const left = -qw * 0.5 - bind;
         const top = -qh * 0.5 - bind;
 
@@ -721,8 +622,7 @@
             const qx = -qw * 0.5 + x;
             ctx.moveTo(qx, top);
             ctx.lineTo(qx, top - 6 / view.scale);
-            const label = cfg.unit === 'cm' ? `${Math.round(x * 2.54)}` : `${Math.round(x)}"`;
-            ctx.fillText(label, qx, top - 8 / view.scale);
+            ctx.fillText(`${Math.round(x)}"`, qx, top - 8 / view.scale);
         }
         // Left vertical ruler
         ctx.textAlign = 'right';
@@ -731,8 +631,7 @@
             const qy = -qh * 0.5 + y;
             ctx.moveTo(left, qy);
             ctx.lineTo(left - 6 / view.scale, qy);
-            const label = cfg.unit === 'cm' ? `${Math.round(y * 2.54)}` : `${Math.round(y)}"`;
-            ctx.fillText(label, left - 8 / view.scale, qy);
+            ctx.fillText(`${Math.round(y)}"`, left - 8 / view.scale, qy);
         }
         ctx.stroke();
         ctx.restore();
@@ -764,7 +663,7 @@
         const maxWX = (W - view.x) / view.scale;
         const minWY = (-view.y) / view.scale;
         const maxWY = (H - view.y) / view.scale;
-        const gridStep = cfg.unit === 'cm' ? (5 / 2.54) : 2;
+        const gridStep = 2;
         ctx.strokeStyle = isLight ? 'rgba(60,55,45,0.065)' : 'rgba(148,163,184,0.06)';
         ctx.lineWidth = 1 / view.scale;
         ctx.beginPath();
@@ -777,6 +676,40 @@
             ctx.lineTo(maxWX, gy);
         }
         ctx.stroke();
+
+        // Subtle exterior map outside the quilt frame
+        if (buildResult && buildResult.rawPieces && buildResult.rawPieces.length > 0) {
+            ctx.save();
+            ctx.globalAlpha = isLight ? 0.24 : 0.22;
+            for (const p of buildResult.rawPieces) {
+                const pts = p.pts;
+                if (pts.length < 3) continue;
+                const fab = fabrics[p.fabricIdx] || fabrics[0];
+                if (!fab) continue;
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                ctx.closePath();
+                ctx.fillStyle = fab.color;
+                ctx.fill();
+            }
+            if (cfg.showSeams) {
+                ctx.globalAlpha = 1;
+                ctx.beginPath();
+                for (const p of buildResult.rawPieces) {
+                    const pts = p.pts;
+                    if (pts.length < 3) continue;
+                    ctx.moveTo(pts[0].x, pts[0].y);
+                    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                    ctx.closePath();
+                }
+                ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.18)' : 'rgba(203, 213, 225, 0.16)';
+                ctx.lineWidth = 0.85 / view.scale;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
 
         // Drop shadow under quilt sandwich
         ctx.save();
@@ -852,15 +785,15 @@
                 ctx.moveTo(pts[0].x, pts[0].y);
                 for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
                 ctx.closePath();
-                ctx.strokeStyle = '#fbbf24';
-                ctx.lineWidth = 2.5 / view.scale;
+                ctx.strokeStyle = isLight ? '#4f46e5' : '#ffffff';
+                ctx.lineWidth = 2.2 / view.scale;
                 ctx.stroke();
             }
         }
         ctx.restore();
 
         // Crisp finished quilt border seam
-        ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.55)' : 'rgba(226,232,240,0.4)';
+        ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.65)' : 'rgba(226,232,240,0.55)';
         ctx.lineWidth = 1.4 / view.scale;
         ctx.strokeRect(-halfW, -halfH, qw, qh);
 
@@ -887,10 +820,10 @@
                 const isHot = i === hoveredNodeIdx || i === dragNodeIdx;
                 ctx.beginPath();
                 ctx.arc(pt.x, pt.y, isHot ? vr * 1.45 : vr, 0, Math.PI * 2);
-                ctx.fillStyle = isHot ? '#fbbf24' : (isLight ? '#4f46e5' : '#818cf8');
+                ctx.fillStyle = isHot ? '#ffffff' : (isLight ? '#4f46e5' : '#818cf8');
                 ctx.fill();
                 ctx.lineWidth = 1.5 / view.scale;
-                ctx.strokeStyle = '#ffffff';
+                ctx.strokeStyle = isHot ? '#4f46e5' : '#ffffff';
                 ctx.stroke();
             }
         }
@@ -939,9 +872,12 @@
             return;
         }
         const fab = fabrics[piece.fabricIdx] || fabrics[0];
-        piSwatch.style.background = fab ? fab.color : '#64748b';
+        if (fab && fab.type === 'image' && fab.dataUrl) {
+            piSwatch.style.background = `center / cover url(${fab.dataUrl})`;
+        } else {
+            piSwatch.style.background = fab ? fab.color : '#64748b';
+        }
         piId.textContent = piece.isCenter ? 'Center C0' : piece.id;
-        piFabric.textContent = fab ? fab.name : 'Fabric';
         const edgesStr = piece.edges.slice(0, 3).map(e => fmtDim(e, 1)).join(' · ');
         piDims.textContent = `Edges: ${edgesStr} · Min ∠ ${Math.round(piece.minAngleDeg)}°`;
         pieceInspector.hidden = false;
@@ -1147,7 +1083,7 @@
         dragNodeIdx = -1;
     });
 
-    // Global drag & drop fabric photo upload
+    // Global drag & drop fabric photo upload or saved design JSON
     ['dragenter', 'dragover'].forEach(evName => {
         document.addEventListener(evName, e => {
             if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
@@ -1161,7 +1097,11 @@
             if (evName === 'drop') {
                 e.preventDefault();
                 if (e.dataTransfer && e.dataTransfer.files.length > 0) {
-                    handleFabricFiles(e.dataTransfer.files);
+                    const allFiles = Array.from(e.dataTransfer.files);
+                    const jsonFile = allFiles.find(f => f.type === 'application/json' || f.name.toLowerCase().endsWith('.json'));
+                    if (jsonFile) handleDesignFile(jsonFile);
+                    const imageFiles = allFiles.filter(f => f.type.startsWith('image/'));
+                    if (imageFiles.length > 0) handleFabricFiles(imageFiles);
                 }
             }
             document.body.classList.remove('dragover-stage');
@@ -1182,115 +1122,124 @@
         }
     });
 
-    // ─── Fabric List & Starter Packs UI ──────────────────────
+    // ─── Swatch Grid & Palettes UI ───────────────────────────
     function renderFabricListUI() {
         fabricCountEl.textContent = fabrics.length;
         fabricListEl.innerHTML = '';
 
         fabrics.forEach((fab, idx) => {
-            const row = document.createElement('div');
-            row.className = 'fab-row' + (idx === activeBrushIdx ? ' brush' : '');
-            row.setAttribute('role', 'listitem');
-            row.addEventListener('click', e => {
-                if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
-                activeBrushIdx = idx;
-                renderFabricListUI();
-            });
+            const isBrush = idx === activeBrushIdx;
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'fab-tile' + (isBrush ? ' brush' : '');
+            tile.setAttribute('role', 'listitem');
+            tile.setAttribute('aria-pressed', String(isBrush));
+            tile.setAttribute('aria-label', `Swatch ${idx + 1}`);
+            tile.title = fab.type === 'image'
+                ? 'Select swatch'
+                : (isBrush ? 'Click to change color' : 'Select color');
 
-            const swWrap = document.createElement('div');
-            swWrap.className = 'fab-swatch-wrap';
             if (fab.type === 'image' && fab.dataUrl) {
                 const img = document.createElement('img');
                 img.className = 'fab-swatch-img';
                 img.src = fab.dataUrl;
-                img.alt = fab.name;
-                swWrap.appendChild(img);
+                img.alt = '';
+                tile.appendChild(img);
             } else {
+                tile.style.background = fab.color;
                 const cp = document.createElement('input');
                 cp.type = 'color';
                 cp.className = 'fab-color-input';
+                cp.tabIndex = -1;
                 cp.value = fab.color;
-                cp.setAttribute('aria-label', `Color for ${fab.name}`);
+                cp.setAttribute('aria-label', `Edit swatch ${idx + 1}`);
+                cp.addEventListener('click', e => e.stopPropagation());
                 cp.addEventListener('input', () => {
                     fab.color = cp.value;
                     fab.tileCanvas = null;
                     fab.pattern = null;
+                    tile.style.background = cp.value;
                     refreshFabricPattern(fab);
                     rebuildQuilt();
                 });
-                swWrap.appendChild(cp);
+                tile.appendChild(cp);
+
+                tile.addEventListener('click', () => {
+                    if (activeBrushIdx === idx) {
+                        cp.click();
+                    } else {
+                        activeBrushIdx = idx;
+                        renderFabricListUI();
+                    }
+                });
             }
 
-            const nameInput = document.createElement('input');
-            nameInput.type = 'text';
-            nameInput.className = 'fab-name-input';
-            nameInput.value = fab.name;
-            nameInput.setAttribute('aria-label', 'Fabric name');
-            nameInput.addEventListener('change', () => {
-                fab.name = nameInput.value.trim() || `Fabric ${idx + 1}`;
-                syncHudAndSummary();
-            });
+            if (fab.type === 'image') {
+                tile.addEventListener('click', () => {
+                    activeBrushIdx = idx;
+                    renderFabricListUI();
+                });
+            }
 
-            const badge = document.createElement('span');
-            badge.className = 'fab-badge';
-            badge.textContent = idx === activeBrushIdx ? 'Brush' : `#${idx + 1}`;
+            if (fabrics.length > 2) {
+                const delBtn = document.createElement('span');
+                delBtn.className = 'fab-del-btn';
+                delBtn.setAttribute('role', 'button');
+                delBtn.title = 'Remove swatch';
+                delBtn.setAttribute('aria-label', `Remove swatch ${idx + 1}`);
+                delBtn.innerHTML = '&times;';
+                delBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    if (fabrics.length <= 2) return;
+                    fabrics.splice(idx, 1);
+                    if (fab.type === 'image') persistUploadedFabrics();
+                    if (activeBrushIdx >= fabrics.length) activeBrushIdx = fabrics.length - 1;
+                    customOverrides = {};
+                    renderFabricListUI();
+                    rebuildQuilt();
+                });
+                tile.appendChild(delBtn);
+            }
 
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'fab-del-btn';
-            delBtn.title = 'Remove fabric';
-            delBtn.setAttribute('aria-label', `Remove ${fab.name}`);
-            delBtn.innerHTML = '&times;';
-            delBtn.disabled = fabrics.length <= 2;
-            delBtn.addEventListener('click', () => {
-                if (fabrics.length <= 2) return;
-                fabrics.splice(idx, 1);
-                if (fab.type === 'image') persistUploadedFabrics();
-                if (activeBrushIdx >= fabrics.length) activeBrushIdx = fabrics.length - 1;
-                customOverrides = {};
-                renderFabricListUI();
-                rebuildQuilt();
-            });
-
-            row.append(swWrap, nameInput, badge, delBtn);
-            fabricListEl.appendChild(row);
+            fabricListEl.appendChild(tile);
         });
     }
 
     function buildPaletteGridUI() {
         paletteGrid.innerHTML = '';
-        for (const key of Object.keys(FABRIC_PACKS)) {
-            const pack = FABRIC_PACKS[key];
+        const keys = Object.keys(FABRIC_PACKS);
+        keys.forEach((key, idx) => {
+            const colors = FABRIC_PACKS[key];
             const card = document.createElement('button');
             card.type = 'button';
             card.className = 'pal' + (key === cfg.packKey ? ' active' : '');
             card.dataset.key = key;
+            card.setAttribute('aria-label', `Palette ${idx + 1}`);
+            card.setAttribute('aria-pressed', String(key === cfg.packKey));
 
             const sw = document.createElement('span');
             sw.className = 'sw';
-            pack.fabrics.forEach(f => {
+            colors.forEach(color => {
                 const stop = document.createElement('span');
                 stop.className = 'sw-stop';
-                stop.style.background = f.color;
+                stop.style.background = color;
                 sw.appendChild(stop);
             });
 
-            const name = document.createElement('span');
-            name.className = 'pal-name';
-            name.textContent = pack.name;
-
-            card.append(sw, name);
+            card.appendChild(sw);
             card.addEventListener('click', () => {
                 loadPackFabrics(key, true);
                 rebuildQuilt();
             });
             paletteGrid.appendChild(card);
-        }
+        });
     }
 
     function syncPaletteGridUI() {
         paletteGrid.querySelectorAll('.pal').forEach(card => {
-            card.classList.toggle('active', card.dataset.key === cfg.packKey);
+            const active = card.dataset.key === cfg.packKey;
+            card.classList.toggle('active', active);
+            card.setAttribute('aria-pressed', String(active));
         });
     }
 
@@ -1312,10 +1261,6 @@
     }
 
     function syncSkipControls() {
-        if (cfg.mapType === 'skew0214') {
-            skipRow.hidden = true;
-            return;
-        }
         skipRow.hidden = false;
         if (cfg.mapType === 'bird') {
             const maxK = Math.max(1, Math.floor(cfg.n / 3));
@@ -1349,8 +1294,6 @@
 
     function setToolMode(mode) {
         cfg.toolMode = mode;
-        syncToggle(toolEditBtn, mode === 'edit');
-        syncToggle(toolPaintBtn, mode === 'paint');
         syncToggle(paintModeBtn, mode === 'paint');
         markDirty();
     }
@@ -1372,27 +1315,19 @@
         texScaleSlider.value = Math.round(cfg.texScale * 100);
         texScaleVal.textContent = `${cfg.texScale.toFixed(1)}×`;
 
-        quiltWInput.value = cfg.unit === 'cm' ? Math.round(cfg.quiltW * 2.54) : cfg.quiltW;
-        quiltHInput.value = cfg.unit === 'cm' ? Math.round(cfg.quiltH * 2.54) : cfg.quiltH;
+        quiltWInput.value = cfg.quiltW;
+        quiltHInput.value = cfg.quiltH;
         const sizeKey = `${cfg.quiltW}x${cfg.quiltH}`;
         quiltSizeSelect.value = ['24x24', '36x36', '48x48', '50x60', '68x88', '88x92'].includes(sizeKey)
             ? sizeKey
             : 'custom';
-        syncToggle(unitInBtn, cfg.unit === 'in');
-        syncToggle(unitCmBtn, cfg.unit === 'cm');
         seamAllowanceSelect.value = String(cfg.seamAllowanceIn);
         bindingSlider.value = Math.round(cfg.bindingWidthIn * 10);
         bindingVal.textContent = fmtDim(cfg.bindingWidthIn, 1);
 
-        syncToggle(convexToggle, cfg.keepConvex);
-        syncToggle(centerToggle, cfg.includeCenter);
-        syncToggle(clipToggle, cfg.clipToQuilt);
         syncToggle(grainAlignToggle, cfg.grainAlign);
-        syncToggle(seamsToggle, cfg.showSeams);
         syncToggle(labelsToggle, cfg.showLabels);
         labelsPill.classList.toggle('on', cfg.showLabels);
-        syncToggle(rulerToggle, cfg.showRuler);
-        syncToggle(weaveToggle, cfg.showWeave);
         setToolMode(cfg.toolMode);
         syncContextualUI();
     }
@@ -1437,23 +1372,14 @@
         initBasePolygonFromShape();
     });
 
-    wireToggle(convexToggle, () => cfg.keepConvex, v => { cfg.keepConvex = v; });
-    wireToggle(centerToggle, () => cfg.includeCenter, v => { cfg.includeCenter = v; rebuildQuilt(); });
-    wireToggle(clipToggle, () => cfg.clipToQuilt, v => { cfg.clipToQuilt = v; rebuildQuilt(); });
     wireToggle(grainAlignToggle, () => cfg.grainAlign, v => { cfg.grainAlign = v; markDirty(); });
-    wireToggle(seamsToggle, () => cfg.showSeams, v => { cfg.showSeams = v; markDirty(); });
     wireToggle(labelsToggle, () => cfg.showLabels, v => {
         cfg.showLabels = v;
         labelsPill.classList.toggle('on', v);
         markDirty();
     });
-    wireToggle(rulerToggle, () => cfg.showRuler, v => { cfg.showRuler = v; markDirty(); });
-    wireToggle(weaveToggle, () => cfg.showWeave, v => { cfg.showWeave = v; markDirty(); });
 
-    toolEditBtn.addEventListener('click', () => setToolMode('edit'));
-    toolPaintBtn.addEventListener('click', () => setToolMode('paint'));
     paintModeBtn.addEventListener('click', () => setToolMode(cfg.toolMode === 'paint' ? 'edit' : 'paint'));
-    resetViewBtn.addEventListener('click', fitQuiltToView);
 
     ringDecBtn.addEventListener('click', () => {
         if (cfg.requestedRings > 1) {
@@ -1483,7 +1409,6 @@
         const color = swatches[fabrics.length % swatches.length];
         const fab = {
             id: `solid-${Date.now()}`,
-            name: `Solid Cotton ${fabrics.length + 1}`,
             type: 'solid',
             color,
             dataUrl: null,
@@ -1527,17 +1452,16 @@
     function onDimInputChange() {
         const rawW = parseFloat(quiltWInput.value) || 48;
         const rawH = parseFloat(quiltHInput.value) || 48;
-        cfg.quiltW = Math.max(12, Math.min(120, cfg.unit === 'cm' ? +(rawW / 2.54).toFixed(1) : rawW));
-        cfg.quiltH = Math.max(12, Math.min(120, cfg.unit === 'cm' ? +(rawH / 2.54).toFixed(1) : rawH));
+        cfg.quiltW = Math.max(12, Math.min(120, rawW));
+        cfg.quiltH = Math.max(12, Math.min(120, rawH));
+        quiltWInput.value = cfg.quiltW;
+        quiltHInput.value = cfg.quiltH;
         quiltSizeSelect.value = 'custom';
         fitQuiltToView();
         rebuildQuilt();
     }
     quiltWInput.addEventListener('change', onDimInputChange);
     quiltHInput.addEventListener('change', onDimInputChange);
-
-    unitInBtn.addEventListener('click', () => { cfg.unit = 'in'; syncAllUI(); syncHudAndSummary(); markDirty(); });
-    unitCmBtn.addEventListener('click', () => { cfg.unit = 'cm'; syncAllUI(); syncHudAndSummary(); markDirty(); });
 
     seamAllowanceSelect.addEventListener('change', () => {
         cfg.seamAllowanceIn = parseFloat(seamAllowanceSelect.value) || 0.25;
@@ -1565,126 +1489,202 @@
         const m = buildResult.metrics;
         const ruleText = cfg.mapType === 'bird'
             ? `Bird Map Δ${cfg.birdK}`
-            : (cfg.mapType === 'skew0214' ? '(0214) Skew Map' : `Pentagram skip ${cfg.skip}`);
-        guideSubtitle.textContent = `${fmtQuiltBox()} · ${cfg.n}-gon (${ruleText}) · ${m.pieceCount} pieces · ${buildResult.actualRings} rings · ${cfg.seamAllowanceIn}" seam allowance`;
+            : `Pentagram skip ${cfg.skip}`;
+        guideSubtitle.textContent = `${fmtQuiltBox()} · ${cfg.n}-gon (${ruleText}) · ${m.pieceCount} pieces · ${buildResult.actualRings} rings · ${fmtDim(cfg.seamAllowanceIn, 2)} seam margin`;
 
-        // 1. Yardage Pane
-        const usedRows = yardageResult.perFabric.map(slot => `
-            <tr>
-                <td><div class="yt-fab-cell"><span class="yt-dot" style="background:${slot.color}"></span><span>${slot.name}</span></div></td>
-                <td>${slot.pieceCount}</td>
-                <td>${slot.finishedAreaIn2.toFixed(1)} in²</td>
-                <td>${slot.cutAreaIn2.toFixed(1)} in²</td>
-                <td><strong>${slot.recommendedCut}</strong></td>
-            </tr>
-        `).join('');
+        cachedFabricCutSVGs = {};
+        const fabricPlans = fabrics.map((fab, idx) => {
+            const pcs = buildResult.pieces.filter(p => p.fabricIdx === idx);
+            const layout = Geo.packFabricCuttingLayout(pcs, { fabricWidth: 40, gap: 0.15 });
+            const groups = Geo.groupCongruentPieces(pcs);
+            const svg = pcs.length > 0 ? Geo.generateFabricCuttingSVG(layout, fab, idx, cfg.seamAllowanceIn) : '';
+            if (svg) cachedFabricCutSVGs[idx] = svg;
+            return { idx, fab, pcs, layout, groups, svg };
+        });
 
-        guidePaneYardage.innerHTML = `
+        const swatchTag = (fab) => (fab && fab.type === 'image' && fab.dataUrl)
+            ? `<span class="yt-swatch"><img src="${fab.dataUrl}" alt=""></span>`
+            : `<span class="yt-swatch" style="background:${fab ? fab.color : '#64748b'}"></span>`;
+
+        // 1. Cutting Guide Pane
+        const cutCards = fabricPlans
+            .filter(plan => plan.pcs.length > 0)
+            .map(plan => {
+                const { idx, fab, pcs, layout, groups, svg } = plan;
+                const cutLenIn = layout.totalHeight;
+                const cutShop = Geo.formatShopCut(cutLenIn / 36);
+                const groupRows = groups.map(g => {
+                    const edgeStr = g.edges.map(e => fmtDim(e, 2)).join(' × ');
+                    const angStr = g.angles.map(a => `${Math.round(a)}°`).join(' / ');
+                    const idPreview = g.ids.length <= 4
+                        ? g.ids.join(', ')
+                        : `${g.ids.slice(0, 3).join(', ')} … (+${g.ids.length - 3})`;
+                    return `
+                        <tr>
+                            <td><strong>${g.count}×</strong></td>
+                            <td><code>${idPreview}</code></td>
+                            <td>${edgeStr}</td>
+                            <td>${angStr}</td>
+                            <td>${fmtDim(g.cutW, 1)} × ${fmtDim(g.cutH, 1)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="cut-fabric-card">
+                        <div class="cut-fabric-head">
+                            <div class="yt-fab-cell">${swatchTag(fab)}<span>#${idx + 1}</span></div>
+                            <div class="cut-fabric-meta">
+                                <span><strong>${pcs.length}</strong> pcs</span>
+                                <span><strong>${layout.strips.length}</strong> strips</span>
+                                <span><strong>${cutLenIn.toFixed(1)}" × ${layout.fabricWidth.toFixed(0)}"</strong> (${cutShop})</span>
+                            </div>
+                            <button type="button" class="btn btn-add-alt cut-export-btn" data-export-fabric-svg="${idx}">Export SVG</button>
+                        </div>
+                        <div class="cut-svg-frame">${svg}</div>
+                        <details class="cut-details">
+                            <summary>Piece dimensions (${groups.length} distinct ${groups.length === 1 ? 'shape' : 'shapes'})</summary>
+                            <table class="yardage-table">
+                                <thead>
+                                    <tr>
+                                        <th>Qty</th>
+                                        <th>IDs</th>
+                                        <th>Finished Edges</th>
+                                        <th>Angles</th>
+                                        <th>Cut Box (+margin)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${groupRows}</tbody>
+                            </table>
+                        </details>
+                    </div>
+                `;
+            }).join('');
+
+        guidePaneCutting.innerHTML = `
+            <div class="spec-note">Pieces are grouped by fabric and nested onto <strong>40"</strong>-wide horizontal strips with a <strong>${fmtDim(cfg.seamAllowanceIn, 2)}</strong> seam margin. Slice each horizontal strip across the fabric first, then cut the triangles along it.</div>
+            <div class="cut-cards-list">${cutCards || '<p class="label-hint">No pieces in frame.</p>'}</div>
+        `;
+
+        // 2. Assembly Pane
+        const symSentence = m.symmetry.symmetric
+            ? `This pattern has <strong>${m.symmetry.fold}-fold rotational symmetry</strong> — all ${m.symmetry.fold} wedges around each ring are identical, so you can stack and join them in matching sets.`
+            : `Pieces are asymmetric and uniquely numbered from the center outward (<code>R1-1a</code> … <code>R${buildResult.actualRings}-${cfg.n}b</code>).`;
+        const clipStep = m.clippedCount > 0
+            ? `<li><strong>Trim the outer edge:</strong> ${m.clippedCount} outer pieces extend to the ${fmtQuiltBox()} boundary — square the edges flush to the frame${yardageResult.borderWidthIn > 0 ? `, then add the ${fmtDim(yardageResult.borderWidthIn, 1)} border around the ${fmtDim(yardageResult.perimeterIn, 0)} perimeter` : ''}.</li>`
+            : (yardageResult.borderWidthIn > 0
+                ? `<li><strong>Add border:</strong> Attach the ${fmtDim(yardageResult.borderWidthIn, 1)} border around the ${fmtDim(yardageResult.perimeterIn, 0)} perimeter.</li>`
+                : '');
+
+        const ringMap = new Map();
+        for (const p of buildResult.pieces) {
+            if (!ringMap.has(p.ringNum)) ringMap.set(p.ringNum, []);
+            ringMap.get(p.ringNum).push(p);
+        }
+        const sortedRings = Array.from(ringMap.keys()).sort((a, b) => a - b);
+        const ringRows = sortedRings.map(rNum => {
+            const list = ringMap.get(rNum);
+            const minE = Math.min(...list.map(p => p.minEdge));
+            const maxE = Math.max(...list.map(p => p.maxEdge));
+            const minA = Math.min(...list.map(p => p.minAngleDeg));
+            const area = list.reduce((acc, p) => acc + p.area, 0);
+            const label = rNum === 0 ? 'Center' : `Ring ${rNum}`;
+            const ids = list.length === 1 ? list[0].id : `${list[0].id} … ${list[list.length - 1].id}`;
+            return `
+                <tr>
+                    <td><strong>${label}</strong></td>
+                    <td>${list.length}</td>
+                    <td><code>${ids}</code></td>
+                    <td>${fmtDim(minE, 2)} – ${fmtDim(maxE, 1)}</td>
+                    <td>${Math.round(minA)}°</td>
+                    <td>${fmtArea(area)}</td>
+                </tr>
+            `;
+        }).join('');
+
+        guidePaneAssembly.innerHTML = `
+            <div class="instr-list" style="margin-bottom:14px">
+                <div class="instr-step">
+                    <h4>1. Cut by Fabric</h4>
+                    <p>Cut all pieces for each color together from the strips shown in <strong>Cutting Guide</strong>, labeling or sorting them by piece ID.</p>
+                </div>
+                <div class="instr-step">
+                    <h4>2. Join Center Outward (C0 → Ring ${buildResult.actualRings})</h4>
+                    <ul>
+                        <li>Start with center piece <code>C0</code>, then join each surrounding ring (<code>Ring 1</code> through <code>Ring ${buildResult.actualRings}</code>) in clockwise order (<code>a</code> + <code>b</code> pairs).</li>
+                        <li>${symSentence}</li>
+                        ${clipStep}
+                    </ul>
+                </div>
+            </div>
+            <table class="yardage-table">
+                <thead>
+                    <tr>
+                        <th>Ring</th>
+                        <th>Pieces</th>
+                        <th>IDs</th>
+                        <th>Edge Range</th>
+                        <th>Min Angle</th>
+                        <th>Area</th>
+                    </tr>
+                </thead>
+                <tbody>${ringRows}</tbody>
+            </table>
+        `;
+
+        // 3. Totals Pane
+        let totalPackedHeight = 0;
+        const totalRows = fabricPlans.map(plan => {
+            const { idx, fab, pcs, layout } = plan;
+            const cutArea = pcs.reduce((s, p) => s + p.cutArea, 0);
+            const packedIn = layout.totalHeight;
+            totalPackedHeight += packedIn;
+            const buyCut = pcs.length > 0 ? Geo.formatShopCut(packedIn / 36) : '—';
+            return `
+                <tr>
+                    <td><div class="yt-fab-cell">${swatchTag(fab)}<span>#${idx + 1}</span></div></td>
+                    <td>${pcs.length}</td>
+                    <td>${layout.strips.length}</td>
+                    <td>${fmtArea(cutArea)}</td>
+                    <td>${pcs.length > 0 ? `${packedIn.toFixed(1)}"` : '—'}</td>
+                    <td><strong>${buyCut}</strong></td>
+                </tr>
+            `;
+        }).join('');
+
+        const borderText = yardageResult.borderWidthIn > 0
+            ? ` · border ${fmtDim(yardageResult.borderWidthIn, 1)}`
+            : '';
+
+        guidePaneTotals.innerHTML = `
             <table class="yardage-table">
                 <thead>
                     <tr>
                         <th>Fabric</th>
                         <th>Pieces</th>
-                        <th>Finished Area</th>
-                        <th>Cut Area (+SA)</th>
-                        <th>Buy / Cut (42" WOF)</th>
+                        <th>Strips</th>
+                        <th>Cut Area</th>
+                        <th>Packed Length (40" wide)</th>
+                        <th>Suggested Buy</th>
                     </tr>
                 </thead>
-                <tbody>${usedRows}</tbody>
+                <tbody>${totalRows}</tbody>
             </table>
-            <div class="supplies-grid">
+            <div class="spec-summary-grid">
                 <div class="supply-card">
-                    <h4>Batting</h4>
-                    <p>${yardageResult.batting.label}</p>
+                    <h4>Finished Size</h4>
+                    <p><strong>${fmtQuiltBox()}</strong> · perimeter ${fmtDim(yardageResult.perimeterIn, 0)}${borderText}</p>
                 </div>
                 <div class="supply-card">
-                    <h4>Backing Fabric</h4>
-                    <p><strong>${yardageResult.backing.recommendedCut}</strong> — ${yardageResult.backing.note}</p>
+                    <h4>Total Fabric (Packed Strips)</h4>
+                    <p>${fmtArea(yardageResult.totalFinishedAreaIn2)} finished · ${fmtArea(yardageResult.totalCutAreaIn2)} with margin (<strong>${(totalPackedHeight / 36).toFixed(2)} yd</strong> total across ${fabricPlans.filter(p => p.pcs.length > 0).length} fabrics)</p>
                 </div>
                 <div class="supply-card">
-                    <h4>Binding (${yardageResult.binding.stripWidthIn}" double-fold)</h4>
-                    <p><strong>${yardageResult.binding.recommendedCut}</strong> (${yardageResult.binding.stripCount} WOF strips)</p>
+                    <h4>Back Layer (+4" per side)</h4>
+                    <p><strong>${fmtDim(yardageResult.backRect.wIn, 0)} × ${fmtDim(yardageResult.backRect.hIn, 0)}</strong></p>
                 </div>
             </div>
         `;
-
-        // 2. Sewing Instructions Pane
-        const symNote = m.symmetry.symmetric
-            ? `<li><strong>${m.symmetry.fold}-Fold Rotational Symmetry Detected:</strong> Every wedge around the circle uses identical templates! You can batch-cut and stack-piece <strong>${m.symmetry.fold} copies</strong> of each ring wedge before joining the circle.</li>`
-            : `<li><strong>Asymmetric / Sculpted Geometry:</strong> Because vertices are customized, piece IDs are uniquely indexed (<code>R1-1a</code> … <code>R${buildResult.actualRings}-${cfg.n}b</code>). Follow the piece numbers in clockwise wedge order.</li>`;
-
-        const clipNote = m.clippedCount > 0
-            ? `<li><strong>Border Trimming:</strong> ${m.clippedCount} outer pieces are clipped flush at the ${fmtQuiltBox()} frame. Leave an extra 1/2" rough margin on border FPP pieces and square the quilt top up with a long acrylic ruler before binding.</li>`
-            : '';
-
-        const ringSteps = [];
-        for (let r = 1; r <= buildResult.actualRings; r++) {
-            const rCount = buildResult.pieces.filter(p => p.ringNum === r).length;
-            ringSteps.push(`<li><strong>Ring ${r} (${rCount} pieces):</strong> Foundation-piece wedges <code>R${r}-1</code> through <code>R${r}-${cfg.n}</code> in sequential order (<code>a</code> then <code>b</code>). Press seams ${r % 2 === 1 ? 'clockwise' : 'counter-clockwise'} so neighboring rings nest cleanly.</li>`);
-        }
-
-        guidePaneInstructions.innerHTML = `
-            <div class="instr-list">
-                <div class="instr-step">
-                    <h4>Step 1 — Print &amp; Verify 1:1 Scale Templates</h4>
-                    <ul>
-                        <li>Switch to <strong>Printable Templates</strong> and print at <strong>100% / Actual Size</strong> (never "Fit to Page").</li>
-                        <li>Measure the <strong>1" × 1" Scale Check Square</strong> on Page 1 with a quilting ruler before cutting fabric.</li>
-                        <li>Keep <strong>Mirror for FPP</strong> checked if Foundation Paper Piecing on tracing/vellum or newsprint paper.</li>
-                    </ul>
-                </div>
-                <div class="instr-step">
-                    <h4>Step 2 — Prep &amp; Label Your Fabrics</h4>
-                    <ul>
-                        <li>Cut rough oversized strips or triangles at least <strong>${(cfg.seamAllowanceIn * 2).toFixed(2)}" larger</strong> on all sides than each printed FPP section, keeping fabrics sorted to match your fabric key.</li>
-                        ${symNote}
-                    </ul>
-                </div>
-                <div class="instr-step">
-                    <h4>Step 3 — Center-Outward Ring Assembly (C0 → Ring ${buildResult.actualRings})</h4>
-                    <ul>
-                        <li><strong>Start with Center Medallion (C0):</strong> ${cfg.includeCenter ? 'Baste or attach C0 as your central anchor, or assemble Ring 1 strips first and inset C0 cleanly.' : 'Join Ring 1 wedges cleanly around the central collapse point.'}</li>
-                        ${ringSteps.join('')}
-                    </ul>
-                </div>
-                <div class="instr-step">
-                    <h4>Step 4 — Press, Square Up, Quilt &amp; Bind</h4>
-                    <ul>
-                        <li>Remove paper foundations carefully from the back, using a short stitch length (1.5 mm) so seams stay locked.</li>
-                        ${clipNote}
-                        <li>Sandwich with your <strong>${yardageResult.batting.wIn}" × ${yardageResult.batting.hIn}"</strong> batting and backing, quilt as desired, and finish with <strong>${yardageResult.binding.stripCount} strips</strong> (${yardageResult.binding.stripWidthIn}" wide) for double-fold binding.</li>
-                    </ul>
-                </div>
-            </div>
-        `;
-
-        // 3. Printable Templates Pane
-        if (tplMode === 'keymap') {
-            cachedTemplatesSVGs = [Geo.generateKeyMapSVG(buildResult.pieces, fabrics, cfg.quiltW, cfg.quiltH, cfg.unit)];
-        } else {
-            cachedTemplatesSVGs = Geo.generateTiledTemplatesSVG(buildResult.pieces, fabrics, {
-                paperSize: tplPaper,
-                seamAllowanceIn: cfg.seamAllowanceIn,
-                mirrorForFPP: tplMirror,
-                unit: cfg.unit,
-                mode: tplMode,
-            });
-        }
-
-        tplPreviewPages.innerHTML = '';
-        const previewLimit = 12;
-        cachedTemplatesSVGs.slice(0, previewLimit).forEach((svgMarkup) => {
-            const frame = document.createElement('div');
-            frame.className = 'tpl-page-frame';
-            frame.innerHTML = svgMarkup;
-            tplPreviewPages.appendChild(frame);
-        });
-        if (cachedTemplatesSVGs.length > previewLimit) {
-            const note = document.createElement('p');
-            note.className = 'label-hint';
-            note.textContent = `Showing first ${previewLimit} of ${cachedTemplatesSVGs.length} pages in preview — all ${cachedTemplatesSVGs.length} pages are included when you click Print 1:1 Pattern.`;
-            tplPreviewPages.appendChild(note);
-        }
     }
 
     function openGuideModal(tabName) {
@@ -1695,40 +1695,29 @@
             btn.classList.toggle('active', on);
             btn.setAttribute('aria-selected', String(on));
         });
-        guidePaneYardage.hidden = activeGuideTab !== 'yardage';
-        guidePaneInstructions.hidden = activeGuideTab !== 'instructions';
-        guidePaneTemplates.hidden = activeGuideTab !== 'templates';
+        guidePaneCutting.hidden = activeGuideTab !== 'cutting';
+        guidePaneAssembly.hidden = activeGuideTab !== 'assembly';
+        guidePaneTotals.hidden = activeGuideTab !== 'totals';
         if (window.PoincareUI) window.PoincareUI.openModal('guide-modal');
     }
+
+    guidePaneCutting.addEventListener('click', e => {
+        const btn = e.target.closest('[data-export-fabric-svg]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.exportFabricSvg, 10);
+        const svg = cachedFabricCutSVGs[idx];
+        if (svg) {
+            downloadTextFile(`pentagram-quilt-fabric-${idx + 1}-cutting.svg`, svg, 'image/svg+xml');
+        }
+    });
 
     document.querySelectorAll('[data-guide-tab]').forEach(btn => {
         btn.addEventListener('click', () => openGuideModal(btn.dataset.guideTab));
     });
 
-    tplModeSelect.addEventListener('change', () => {
-        tplMode = tplModeSelect.value;
-        renderGuideContents();
-    });
-    tplPaperSelect.addEventListener('change', () => {
-        tplPaper = tplPaperSelect.value;
-        renderGuideContents();
-    });
-    tplMirrorBtn.addEventListener('click', () => {
-        tplMirror = !tplMirror;
-        syncToggle(tplMirrorBtn, tplMirror);
-        renderGuideContents();
-    });
-
-    tplDownloadBtn.addEventListener('click', () => {
-        renderGuideContents();
-        if (cachedTemplatesSVGs.length > 0) {
-            downloadTextFile(`pentagram-quilt-${tplMode}-page1.svg`, cachedTemplatesSVGs[0], 'image/svg+xml');
-        }
-    });
-
     downloadSvgBtn.addEventListener('click', () => {
         if (!buildResult) return;
-        const svg = Geo.generateKeyMapSVG(buildResult.pieces, fabrics, cfg.quiltW, cfg.quiltH, cfg.unit);
+        const svg = Geo.generateKeyMapSVG(buildResult.pieces, fabrics, cfg.quiltW, cfg.quiltH);
         downloadTextFile(`pentagram-quilt-${cfg.quiltW}x${cfg.quiltH}-keymap.svg`, svg, 'image/svg+xml');
     });
 
@@ -1741,61 +1730,199 @@
         a.click();
     });
 
-    guidePrintBtn.addEventListener('click', () => {
-        renderGuideContents();
-        const guideHtml = `
-            <div class="print-page print-page-guide">
-                <h1>Pentagram Quilt Pattern Guide (${fmtQuiltBox()})</h1>
-                <p>${guideSubtitle.textContent}</p>
-                <h2>Yardage &amp; Supplies</h2>
-                ${guidePaneYardage.innerHTML}
-                <h2 style="margin-top:16px">Assembly Instructions</h2>
-                ${guidePaneInstructions.innerHTML}
-            </div>
-        `;
-        const tplPages = cachedTemplatesSVGs.map(svg => `<div class="print-page">${svg}</div>`).join('');
-        printSheet.innerHTML = guideHtml + tplPages;
-        window.print();
+    // ─── Save & Load Design File ─────────────────────────────
+    function saveDesign() {
+        const payload = {
+            version: 1,
+            app: 'pentagram-quilt',
+            cfg: {
+                mapType: cfg.mapType,
+                n: cfg.n,
+                skip: cfg.skip,
+                birdK: cfg.birdK,
+                requestedRings: cfg.requestedRings,
+                minPieceIn: cfg.minPieceIn,
+                shape: cfg.shape,
+                starRadius: cfg.starRadius,
+                patternMode: cfg.patternMode,
+                texScale: cfg.texScale,
+                grainAlign: cfg.grainAlign,
+                quiltW: cfg.quiltW,
+                quiltH: cfg.quiltH,
+                seamAllowanceIn: cfg.seamAllowanceIn,
+                bindingWidthIn: cfg.bindingWidthIn,
+                showLabels: cfg.showLabels,
+                packKey: cfg.packKey,
+            },
+            basePolygon: basePolygon.map(p => ({ x: +p.x.toFixed(5), y: +p.y.toFixed(5) })),
+            fabrics: fabrics.map(f => (f.type === 'image' && f.dataUrl)
+                ? { id: f.id, type: 'image', color: f.color, dataUrl: f.dataUrl }
+                : { id: f.id, type: 'solid', color: f.color }),
+            customOverrides: { ...customOverrides },
+        };
+        const json = JSON.stringify(payload, null, 2);
+        downloadTextFile(`pentagram-quilt-${cfg.quiltW}x${cfg.quiltH}.json`, json, 'application/json');
+    }
+
+    function loadDesignFromObject(data) {
+        if (!data || typeof data !== 'object' || !Array.isArray(data.basePolygon) || data.basePolygon.length < 5 || !data.cfg) {
+            throw new Error('Invalid quilt design file.');
+        }
+        const poly = data.basePolygon.map(p => ({ x: Number(p.x), y: Number(p.y) }));
+        if (poly.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) {
+            throw new Error('Invalid polygon coordinates in design file.');
+        }
+
+        const c = data.cfg;
+        cfg.mapType = c.mapType === 'pentagram' ? 'pentagram' : 'bird';
+        cfg.n = poly.length;
+        cfg.skip = Math.max(2, Math.min(Math.floor((cfg.n - 1) / 2), Number(c.skip) || 2));
+        cfg.birdK = Math.max(1, Math.min(Math.floor(cfg.n / 3), Number(c.birdK) || 2));
+        cfg.requestedRings = Math.max(1, Math.min(16, Number(c.requestedRings) || 5));
+        cfg.minPieceIn = Math.max(0.25, Math.min(3, Number(c.minPieceIn) || 0.75));
+        cfg.shape = ['regular', 'random-convex', 'star', 'irregular'].includes(c.shape) ? c.shape : 'irregular';
+        cfg.starRadius = Math.max(0.15, Math.min(0.85, Number(c.starRadius) || 0.45));
+        cfg.patternMode = ['harmony', 'rings', 'spiral', 'checker', 'wedges', 'pinwheel'].includes(c.patternMode) ? c.patternMode : 'harmony';
+        cfg.texScale = Math.max(0.3, Math.min(2.5, Number(c.texScale) || 1.0));
+        cfg.grainAlign = c.grainAlign !== false;
+        cfg.quiltW = Math.max(12, Math.min(120, Number(c.quiltW) || 48));
+        cfg.quiltH = Math.max(12, Math.min(120, Number(c.quiltH) || 48));
+        cfg.seamAllowanceIn = [0.25, 0.375, 0.5].includes(Number(c.seamAllowanceIn)) ? Number(c.seamAllowanceIn) : 0.25;
+        cfg.bindingWidthIn = Math.max(0, Math.min(2.5, Number(c.bindingWidthIn ?? 0.5)));
+        cfg.showLabels = Boolean(c.showLabels);
+        cfg.packKey = FABRIC_PACKS[c.packKey] ? c.packKey : 'blueHarmony';
+
+        cfg.keepConvex = true;
+        cfg.includeCenter = true;
+        cfg.clipToQuilt = true;
+        cfg.showSeams = true;
+        cfg.showRuler = true;
+        cfg.showWeave = true;
+
+        basePolygon = poly;
+
+        const savedFabs = Array.isArray(data.fabrics) && data.fabrics.length >= 2
+            ? data.fabrics
+            : (FABRIC_PACKS[cfg.packKey] || FABRIC_PACKS.blueHarmony).map((color, idx) => ({
+                id: `pack-${cfg.packKey}-${idx}-${Date.now()}`,
+                type: 'solid',
+                color,
+            }));
+
+        fabrics = savedFabs.map((item, idx) => {
+            const color = typeof item.color === 'string' ? item.color : '#64748b';
+            const fab = {
+                id: item.id || `fab-${Date.now()}-${idx}`,
+                type: item.type === 'image' && item.dataUrl ? 'image' : 'solid',
+                color,
+                dataUrl: item.type === 'image' && item.dataUrl ? item.dataUrl : null,
+                tileCanvas: null,
+                pattern: null,
+            };
+            if (fab.type === 'image' && fab.dataUrl) {
+                fab.tileCanvas = makeWovenTile(color);
+                fab.pattern = ctx.createPattern(fab.tileCanvas, 'repeat');
+                const img = new Image();
+                img.onload = () => {
+                    const tile = document.createElement('canvas');
+                    tile.width = 256;
+                    tile.height = 256;
+                    const t = tile.getContext('2d');
+                    const side = Math.min(img.width, img.height);
+                    t.drawImage(img, (img.width - side) * 0.5, (img.height - side) * 0.5, side, side, 0, 0, 256, 256);
+                    fab.tileCanvas = tile;
+                    refreshFabricPattern(fab);
+                    renderFabricListUI();
+                    rebuildQuilt();
+                };
+                img.src = fab.dataUrl;
+            } else {
+                refreshFabricPattern(fab);
+            }
+            return fab;
+        });
+
+        const nextOverrides = {};
+        if (data.customOverrides && typeof data.customOverrides === 'object') {
+            for (const [k, v] of Object.entries(data.customOverrides)) {
+                const idx = Number(v);
+                if (Number.isInteger(idx) && idx >= 0 && idx < fabrics.length) {
+                    nextOverrides[k] = idx;
+                }
+            }
+        }
+        customOverrides = nextOverrides;
+        currentPresetId = null;
+        activeBrushIdx = 0;
+
+        syncAllUI();
+        syncPaletteGridUI();
+        renderFabricListUI();
+        fitQuiltToView();
+        rebuildQuilt();
+    }
+
+    function handleDesignFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            try {
+                const parsed = JSON.parse(String(ev.target.result || ''));
+                loadDesignFromObject(parsed);
+            } catch (err) {
+                alert('Could not load design file: ' + (err && err.message ? err.message : 'invalid JSON'));
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    saveDesignBtn.addEventListener('click', saveDesign);
+    saveHdrBtn.addEventListener('click', saveDesign);
+    loadDesignBtn.addEventListener('click', () => loadDesignInput.click());
+    loadDesignInput.addEventListener('change', () => {
+        if (loadDesignInput.files && loadDesignInput.files[0]) {
+            handleDesignFile(loadDesignInput.files[0]);
+            loadDesignInput.value = '';
+        }
     });
 
-    openGuideBtn.addEventListener('click', () => openGuideModal('yardage'));
-    guidePill.addEventListener('click', () => openGuideModal('yardage'));
-    guideHdrBtn.addEventListener('click', () => openGuideModal('templates'));
+    openGuideBtn.addEventListener('click', () => openGuideModal('cutting'));
+    guidePill.addEventListener('click', () => openGuideModal('cutting'));
+    guideHdrBtn.addEventListener('click', () => openGuideModal('cutting'));
 
-    // ─── Quilt Gallery Presets ───────────────────────────────
+    // ─── Presets ─────────────────────────────────────────────
     const GALLERY_CATEGORIES = [
         { id: 'all', label: 'All' },
-        { id: 'zoo', label: 'Pentagram Zoo Quilts' },
-        { id: 'classic', label: 'Classic Medallions' },
-        { id: 'modern', label: 'Modern Throws' },
+        { id: 'zoo', label: 'Bird Maps' },
+        { id: 'classic', label: 'Symmetric' },
+        { id: 'modern', label: 'Asymmetric' },
     ];
 
     const GALLERY_PRESETS = [
         {
             id: 'quilt-blue-harmony',
-            title: 'Blue Harmony Art Quilt',
+            title: 'Blue Harmony',
             cat: 'zoo',
-            badge: '48"×48" · Δ₁₇',
-            tags: ['55-gon', 'Bird Map', 'Art Quilt'],
-            desc: 'Schwartz\'s "Blue Harmony" 55-gon bird map tailored as an heirloom 48" foundation-pieced statement quilt.',
+            badge: '48"×48" · Δ₈',
+            tags: ['25-gon', 'Bird Map'],
+            desc: '25-gon 8-bird map in a 48" square.',
             config: {
-                mapType: 'bird', n: 55, birdK: 17, requestedRings: 10, minPieceIn: 0.35,
-                cropMult: 1.55,
+                mapType: 'bird', n: 25, birdK: 8, requestedRings: 11, minPieceIn: 0.45,
                 quiltW: 48, quiltH: 48, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
                 packKey: 'blueHarmony', patternMode: 'harmony',
-                unitPoly: Geo.makeCertifiedBird(55, 17, (j, a) => ({
-                    dr: 0.34 * Math.sin(3 * a + 0.4) + 0.24 * Math.cos(4 * a - 0.5) + 0.16 * Math.sin(2 * a + 1.0),
-                    da: 0.03 * Math.sin(3 * a),
-                }), 0.34, -0.22),
+                unitPoly: Geo.makeCertifiedBird(25, 8, (j, a) => ({
+                    dr: 0.18 * Math.sin(3 * a + 0.4) + 0.12 * Math.cos(4 * a - 0.5) + 0.07 * Math.sin(2 * a + 1.0),
+                    da: 0.025 * Math.sin(3 * a),
+                }), 0.09, -0.06),
             },
         },
         {
             id: 'quilt-emerald-throw',
-            title: 'Emerald Spiral Throw',
+            title: 'Emerald Spiral',
             cat: 'zoo',
             badge: '50"×60" · Δ₅',
-            tags: ['16-gon', 'Throw Quilt', 'Botanical'],
-            desc: 'Sweeping off-center 16-gon 5-bird throw quilt in rich pine, meadow green, chartreuse, and linen.',
+            tags: ['16-gon', 'Bird Map'],
+            desc: 'Off-center 16-gon 5-bird map in a 50" × 60" rectangular frame.',
             config: {
                 mapType: 'bird', n: 16, birdK: 5, requestedRings: 6, minPieceIn: 0.75,
                 quiltW: 50, quiltH: 60, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1808,11 +1935,11 @@
         },
         {
             id: 'quilt-solaris-starburst',
-            title: 'Solaris Starburst Lap Quilt',
+            title: 'Solaris',
             cat: 'zoo',
             badge: '48"×48" · Δ₅',
-            tags: ['16-gon', 'Batiks', 'Warm Spiral'],
-            desc: 'Fiery crimson, tangerine, and saffron batiks spiraling around an asymmetric 16-gon 5-bird.',
+            tags: ['16-gon', 'Bird Map'],
+            desc: 'Asymmetric 16-gon 5-bird in a 48" square.',
             config: {
                 mapType: 'bird', n: 16, birdK: 5, requestedRings: 6, minPieceIn: 0.75,
                 quiltW: 48, quiltH: 48, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1825,11 +1952,11 @@
         },
         {
             id: 'quilt-amethyst-medallion',
-            title: 'Amethyst 24-gon Medallion',
+            title: 'Amethyst 24-gon',
             cat: 'zoo',
             badge: '48"×48" · Δ₇',
-            tags: ['24-gon', 'Linen', 'Rings'],
-            desc: 'Plum, rose clay, and oatmeal linen rings woven into a 24-sided bird map medallion.',
+            tags: ['24-gon', 'Rings'],
+            desc: '24-gon 7-bird map colored in concentric rings.',
             config: {
                 mapType: 'bird', n: 24, birdK: 7, requestedRings: 6, minPieceIn: 0.55,
                 cropMult: 1.65,
@@ -1843,11 +1970,11 @@
         },
         {
             id: 'quilt-flapping-4bird',
-            title: 'Flapping 4-Bird Modern',
+            title: '4-Bird 13-gon',
             cat: 'zoo',
             badge: '48"×48" · Δ₄',
-            tags: ['13-gon', 'Nordic', 'Bold'],
-            desc: 'Dramatic spiky 13-gon 4-bird block with wide sewable wedges in Nordic flannel contrast.',
+            tags: ['13-gon', 'Checker'],
+            desc: 'Non-convex 13-gon 4-bird with alternating high-contrast wedges.',
             config: {
                 mapType: 'bird', n: 13, birdK: 4, requestedRings: 5, minPieceIn: 0.85,
                 quiltW: 48, quiltH: 48, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1861,11 +1988,11 @@
         },
         {
             id: 'quilt-golden-pentagram',
-            title: 'Golden Pentagram Medallion',
+            title: 'Regular Pentagon',
             cat: 'classic',
             badge: '48"×48" · Δ₁',
-            tags: ['5-Fold Symmetric', 'Beginner-Friendly'],
-            desc: 'Classical 5-gon Schwartz map: 5-fold rotational symmetry means only 1 wedge template repeats around the circle!',
+            tags: ['5-Fold Symmetric', 'Pentagram'],
+            desc: 'Regular 5-gon pentagram map with 5-fold rotational symmetry and large pieces.',
             config: {
                 mapType: 'pentagram', n: 5, skip: 2, requestedRings: 6, minPieceIn: 1.0,
                 quiltW: 48, quiltH: 48, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1874,11 +2001,11 @@
         },
         {
             id: 'quilt-dodecagon-star',
-            title: 'Dodecagon Mariner\'s Star',
+            title: '12-gon Star',
             cat: 'classic',
             badge: '60"×60" · skip 5',
-            tags: ['12-Fold Symmetric', 'King/Large'],
-            desc: '12-gon deep-skip star center surrounded by nested compass points in indigo and persimmon.',
+            tags: ['12-Fold Symmetric', 'Large'],
+            desc: 'Regular 12-gon with skip-5 diagonals.',
             config: {
                 mapType: 'pentagram', n: 12, skip: 5, requestedRings: 5, minPieceIn: 0.9,
                 quiltW: 60, quiltH: 60, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1887,11 +2014,11 @@
         },
         {
             id: 'quilt-2bird-cushion',
-            title: '2-Bird Heptagon Cushion',
-            cat: 'classic',
+            title: '2-Bird Heptagon',
+            cat: 'modern',
             badge: '24"×24" · Δ₂',
-            tags: ['Mini Quilt', 'Large Pieces'],
-            desc: 'Quick weekend pillow-top project with generous bold facets from a non-convex 7-gon 2-bird.',
+            tags: ['7-gon', 'Small Frame'],
+            desc: 'Non-convex 7-gon 2-bird in a 24" × 24" frame with wide radial wedges.',
             config: {
                 mapType: 'bird', n: 7, birdK: 2, requestedRings: 4, minPieceIn: 0.9,
                 quiltW: 24, quiltH: 24, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1905,29 +2032,12 @@
             },
         },
         {
-            id: 'quilt-skew-0214-wall',
-            title: 'Skew Octagon (0214) Hanging',
-            cat: 'modern',
-            badge: '36"×36" · (0214)',
-            tags: ['Skew Map', 'Modern', '8-gon'],
-            desc: 'Bove–Schwartz skew diagonals collapse into an elongated diamond core framed in Hiroshige solids.',
-            config: {
-                mapType: 'skew0214', n: 8, requestedRings: 5, minPieceIn: 0.85,
-                quiltW: 36, quiltH: 36, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
-                packKey: 'hiroshigePrints', patternMode: 'checker',
-                unitPoly: [
-                    { x: -0.78, y: -0.52 }, { x: -0.05, y: -1.02 }, { x: 0.68, y: -0.66 }, { x: 0.98, y: -0.04 },
-                    { x: 0.66, y: 0.70 }, { x: -0.04, y: 1.02 }, { x: -0.55, y: 0.86 }, { x: -1.02, y: -0.12 },
-                ],
-            },
-        },
-        {
             id: 'quilt-heptagon-throw',
-            title: 'Venetian Heptagon Throw',
+            title: 'Asymmetric Heptagon',
             cat: 'modern',
             badge: '50"×60" · Δ₁',
-            tags: ['Asymmetric', 'Tiepolo Warm'],
-            desc: 'Sweeping asymmetric 7-gon cropped asymmetrically across a rectangular modern couch throw.',
+            tags: ['7-gon', 'Asymmetric'],
+            desc: 'Skewed 7-gon pentagram map framed across a 50" × 60" rectangle.',
             config: {
                 mapType: 'pentagram', n: 7, skip: 2, requestedRings: 6, minPieceIn: 0.9,
                 quiltW: 50, quiltH: 60, seamAllowanceIn: 0.25, bindingWidthIn: 0.5,
@@ -1946,7 +2056,7 @@
         tCtx.setTransform(tDpr, 0, 0, tDpr, 0, 0);
 
         const c = preset.config;
-        const pack = FABRIC_PACKS[c.packKey || 'blueHarmony'];
+        const colors = FABRIC_PACKS[c.packKey || 'blueHarmony'];
         tCtx.fillStyle = '#0c1220';
         tCtx.fillRect(0, 0, w, h);
 
@@ -1981,13 +2091,30 @@
             quiltH: c.quiltH,
             seamAllowanceIn: 0.25,
             patternMode: c.patternMode,
-            fabricCount: pack.fabrics.length,
+            fabricCount: colors.length,
         });
 
-        const s = Math.min((w - 22) / c.quiltW, (h - 20) / c.quiltH);
+        const s = Math.min((w - 30) / c.quiltW, (h - 26) / c.quiltH);
         tCtx.save();
         tCtx.translate(w * 0.5, h * 0.5);
         tCtx.scale(s, s);
+
+        if (res.rawPieces && res.rawPieces.length > 0) {
+            tCtx.save();
+            tCtx.globalAlpha = 0.22;
+            for (const p of res.rawPieces) {
+                const pts = p.pts;
+                if (pts.length < 3) continue;
+                tCtx.beginPath();
+                tCtx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length; i++) tCtx.lineTo(pts[i].x, pts[i].y);
+                tCtx.closePath();
+                tCtx.fillStyle = colors[p.fabricIdx % colors.length];
+                tCtx.fill();
+            }
+            tCtx.restore();
+        }
+
         tCtx.fillStyle = '#141d31';
         tCtx.fillRect(-c.quiltW * 0.5, -c.quiltH * 0.5, c.quiltW, c.quiltH);
 
@@ -1998,12 +2125,15 @@
             tCtx.moveTo(pts[0].x, pts[0].y);
             for (let i = 1; i < pts.length; i++) tCtx.lineTo(pts[i].x, pts[i].y);
             tCtx.closePath();
-            tCtx.fillStyle = pack.fabrics[p.fabricIdx % pack.fabrics.length].color;
+            tCtx.fillStyle = colors[p.fabricIdx % colors.length];
             tCtx.fill();
             tCtx.strokeStyle = 'rgba(5,8,16,0.5)';
             tCtx.lineWidth = 0.75 / s;
             tCtx.stroke();
         }
+        tCtx.strokeStyle = 'rgba(226,232,240,0.45)';
+        tCtx.lineWidth = 0.75 / s;
+        tCtx.strokeRect(-c.quiltW * 0.5, -c.quiltH * 0.5, c.quiltW, c.quiltH);
         tCtx.restore();
     }
 
@@ -2126,7 +2256,7 @@
         if (e.metaKey || e.ctrlKey || e.altKey) return;
 
         if (e.key === 'g' || e.key === 'G') openGallery();
-        else if (e.key === 'p' || e.key === 'P') openGuideModal('yardage');
+        else if (e.key === 'p' || e.key === 'P') openGuideModal('cutting');
         else if (e.key === 'l' || e.key === 'L') labelsPill.click();
         else if (e.key === '0') fitQuiltToView();
         else if (e.key === '+' || e.key === '=') ringIncBtn.click();
@@ -2151,8 +2281,62 @@
 
     window.addEventListener('resize', resize);
 
+    function closeWelcomeModal() {
+        markWelcomeSeen();
+        if (window.PoincareUI) window.PoincareUI.closeModal('welcome-modal');
+        else if (welcomeModal) welcomeModal.hidden = true;
+    }
+
+    if (welcomeModal) {
+        const backdrop = welcomeModal.querySelector('.example-modal-backdrop');
+        if (backdrop) backdrop.addEventListener('click', markWelcomeSeen);
+        welcomeModal.querySelectorAll('.example-modal-close').forEach(btn => {
+            btn.addEventListener('click', markWelcomeSeen);
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !welcomeModal.hidden) markWelcomeSeen();
+        });
+    }
+
+    if (welcomeForm) {
+        welcomeForm.addEventListener('submit', e => {
+            e.preventDefault();
+            markWelcomeSeen();
+            const name = (welcomeNameInput.value || '').trim();
+            if (/^alyssa(\b|$)/i.test(name)) {
+                welcomeAsk.hidden = true;
+                welcomeGift.hidden = false;
+            } else {
+                closeWelcomeModal();
+            }
+        });
+    }
+    if (welcomeSkipBtn) welcomeSkipBtn.addEventListener('click', closeWelcomeModal);
+    if (welcomeDoneBtn) welcomeDoneBtn.addEventListener('click', closeWelcomeModal);
+    if (giftCopyBtn) {
+        giftCopyBtn.addEventListener('click', () => {
+            const code = 'HARTS_GCXF5983';
+            const flashCopied = () => {
+                giftCopyBtn.textContent = 'Copied';
+                setTimeout(() => { giftCopyBtn.textContent = 'Copy'; }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(flashCopied, flashCopied);
+            } else {
+                flashCopied();
+            }
+        });
+    }
+
     buildPaletteGridUI();
     restoreSavedUploads();
     loadPreset(GALLERY_PRESETS[2], { closeModal: false });
     resize();
+
+    if (welcomeModal && !hasSeenWelcome()) {
+        welcomeAsk.hidden = false;
+        welcomeGift.hidden = true;
+        welcomeModal.hidden = false;
+        setTimeout(() => welcomeNameInput && welcomeNameInput.focus(), 0);
+    }
 })();
