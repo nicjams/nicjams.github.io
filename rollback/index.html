@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rollback — a marble-chain shooter</title>
+<meta name="description" content="Fire marbles into a rolling chain before it reaches the hole. Bank shots off walls, fire through portals, hit marbles in mid-air.">
+<meta property="og:title" content="Rollback">
+<meta property="og:description" content="Fire marbles into a rolling chain before it reaches the hole. Bank shots off walls, fire through portals, hit marbles in mid-air.">
+<meta property="og:image" content="https://nicjams.github.io/assets/rollback.webp">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16191f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f4f6f8'/%3E%3Ccircle cx='9' cy='20' r='5' fill='%232f6fde'/%3E%3Ccircle cx='19' cy='20' r='5' fill='%23e5484d'/%3E%3Ccircle cx='24' cy='10' r='4' fill='%23f2b22e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <a class="home" href="../">nicjams</a>
+    <span class="slash" aria-hidden="true">/</span>
+    <h1>Rollback</h1>
+  </div>
+
+  <dl class="stats">
+    <div><dt>Level</dt><dd><span id="levelNum">1</span> <span id="levelName" class="muted"></span></dd></div>
+    <div><dt>Score</dt><dd id="score">0</dd></div>
+    <div><dt>Best</dt><dd id="best">0</dd></div>
+  </dl>
+
+  <div class="tools">
+    <button id="menuBtn" class="icon-btn" type="button" title="Levels" aria-label="Levels">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.5" fill="currentColor"/></svg>
+    </button>
+    <button id="symbolsBtn" class="icon-btn" type="button" title="Colour symbols" aria-label="Show colour symbols on marbles">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 6l3.5 6h-7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="soundBtn" class="icon-btn" type="button" title="Sound (M)" aria-label="Sound">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4.5-4v13L6 12.5H3z" fill="currentColor"/><path class="waves" d="M13.5 7a4 4 0 0 1 0 6M15.5 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="cross" d="M13.5 7.5l5 5M18.5 7.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause" aria-pressed="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.2" height="12" rx="1" fill="currentColor"/><rect x="11.8" y="4" width="3.2" height="12" rx="1" fill="currentColor"/></svg>
+    </button>
+    <button id="themeBtn" class="icon-btn" type="button" title="Light or dark" aria-label="Switch light or dark">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="arena">
+  <div id="frame" class="frame">
+    <canvas id="board" aria-label="Game board: a chain of coloured marbles rolling along a track toward a hole, with a shooter that fires marbles into it."></canvas>
+    <div id="flash" class="flash" aria-hidden="true"></div>
+    <div id="floats" class="floats" aria-hidden="true"></div>
+    <div id="big" class="big" aria-hidden="true"></div>
+    <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    <div id="effects" class="effects" aria-live="polite"></div>
+    <div id="banner" class="banner" aria-live="polite"></div>
+
+    <div id="menu" class="overlay" hidden>
+      <div class="card menu-card" role="dialog" aria-labelledby="menuTitle">
+        <div class="menu-head">
+          <div>
+            <p class="eyebrow">A marble-chain shooter</p>
+            <h2 id="menuTitle">Rollback</h2>
+          </div>
+          <p class="lede">Three of a colour pop. When the marbles either side of a gap match, the chain rolls back to close it, and a match on impact is a combo. Bank off walls and fire through portals. Shots fly low: a marble up on a bridge or high in a jump is out of reach.</p>
+        </div>
+        <ol id="levelGrid" class="levels"></ol>
+        <ul class="keys">
+          <li><kbd>Click</kbd> shoot</li>
+          <li><kbd>Right-click</kbd> <kbd>Space</kbd> swap</li>
+          <li><kbd>←</kbd><kbd>→</kbd> aim</li>
+          <li><kbd>P</kbd> pause</li>
+          <li class="touch">Touch: tap to shoot, tap the shooter to swap</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay" hidden>
+      <div class="card" role="dialog" aria-labelledby="ovTitle">
+        <p id="ovEyebrow" class="eyebrow"></p>
+        <h2 id="ovTitle"></h2>
+        <div id="ovBody" class="ov-body"></div>
+        <div id="ovButtons" class="btn-row"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
