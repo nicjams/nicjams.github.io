@@ -16,3 +16,6 @@ theBag/scripts/__pycache__/
 
 .DS_Store
 **/.DS_Store
+
+node_modules/
+forFun/miscGames/khet/training/checkpoints/

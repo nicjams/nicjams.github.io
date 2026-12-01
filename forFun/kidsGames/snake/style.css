@@ -1,0 +1,469 @@
+/* ── Snakey Snack Time ─ family look & feel ─────────────── */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #fdf4ff;
+    --coral: #ff6b6b;
+    --teal: #4ecdc4;
+    --yellow: #ffe66d;
+    --purple: #a29bfe;
+    --mint: #55efc4;
+    --ink: #2d3436;
+    --dim: #636e72;
+    --card-shadow: 0 18px 50px rgba(162, 155, 254, 0.35);
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Fredoka', system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+}
+
+/* ── Pastel background blobs ────────────────────────────── */
+.blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.5;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.blob-1 {
+    width: 46vmin;
+    height: 46vmin;
+    background: var(--teal);
+    top: -8vmin;
+    left: -10vmin;
+}
+
+.blob-2 {
+    width: 52vmin;
+    height: 52vmin;
+    background: var(--coral);
+    bottom: -12vmin;
+    right: -12vmin;
+}
+
+.blob-3 {
+    width: 38vmin;
+    height: 38vmin;
+    background: var(--yellow);
+    top: 30%;
+    right: 8%;
+}
+
+/* ── Floating chrome buttons ────────────────────────────── */
+.chrome-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 8px 22px rgba(162, 155, 254, 0.4);
+    font-size: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    line-height: 1;
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font-family: 'Fredoka', system-ui, sans-serif;
+}
+
+.chrome-btn:hover {
+    transform: scale(1.1) rotate(-4deg);
+}
+
+.chrome-btn:active {
+    transform: scale(0.9);
+}
+
+#home-btn {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left));
+    z-index: 60;
+}
+
+#sound-btn {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    z-index: 60;
+}
+
+/* ── Layout ─────────────────────────────────────────────── */
+.game-shell {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    gap: 10px;
+}
+
+.hud {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 2px;
+    max-width: calc(100vw - 148px);
+    flex-wrap: wrap;
+}
+
+.hud-pill {
+    background: #fff;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--ink);
+    box-shadow: 0 8px 22px rgba(78, 205, 196, 0.3);
+    white-space: nowrap;
+}
+
+.hud-pause {
+    position: static;
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+}
+
+#board-area {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    touch-action: none;
+}
+
+#board-frame {
+    background: #fff;
+    border-radius: 28px;
+    padding: 10px;
+    box-shadow: var(--card-shadow);
+    border: 4px solid transparent;
+    transition: border-color 0.3s;
+}
+
+#board-frame.walls-on {
+    border: 4px solid var(--coral);
+}
+
+#board-frame.walls-off {
+    border: 4px dashed rgba(78, 205, 196, 0.75);
+}
+
+#board {
+    display: block;
+    border-radius: 18px;
+    touch-action: none;
+}
+
+/* extra room for the D-pad on touch devices */
+body.touch .game-shell {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+/* ── D-pad ──────────────────────────────────────────────── */
+#dpad {
+    position: fixed;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 62px 62px 62px;
+    grid-template-rows: 62px 62px;
+    grid-template-areas:
+        ". up ."
+        "left down right";
+    gap: 8px;
+    z-index: 40;
+    touch-action: none;
+}
+
+.dpad-btn {
+    border: none;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 6px 18px rgba(162, 155, 254, 0.35);
+    font-size: 24px;
+    color: var(--teal);
+    font-family: 'Fredoka', system-ui, sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+    transition: transform 0.1s;
+}
+
+.dpad-btn:active {
+    transform: scale(0.88);
+    background: var(--mint);
+    color: #fff;
+}
+
+.dpad-up {
+    grid-area: up;
+}
+
+.dpad-left {
+    grid-area: left;
+}
+
+.dpad-down {
+    grid-area: down;
+}
+
+.dpad-right {
+    grid-area: right;
+}
+
+/* ── Overlays & cards ───────────────────────────────────── */
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(253, 244, 255, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overflow-y: auto;
+}
+
+.card {
+    background: #fff;
+    border-radius: 36px;
+    padding: 30px 34px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: auto;
+}
+
+.card-emoji {
+    font-size: clamp(48px, 10vmin, 72px);
+    line-height: 1;
+    animation: bounce 2.4s ease-in-out infinite;
+}
+
+@keyframes bounce {
+
+    0%,
+    100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+
+    50% {
+        transform: translateY(-10px) rotate(3deg);
+    }
+}
+
+.card-title {
+    font-size: clamp(1.8rem, 6vmin, 2.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ink);
+}
+
+.card-sub {
+    font-size: 1.1rem;
+    color: var(--dim);
+    font-weight: 500;
+}
+
+.card-hint {
+    font-size: 0.95rem;
+    color: var(--dim);
+}
+
+.option-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--purple);
+    margin-top: 4px;
+}
+
+.chip-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 84px;
+    min-height: 64px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 3px solid #eee4f7;
+    background: #fdf9ff;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    font-size: 24px;
+    cursor: pointer;
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s, background 0.15s;
+}
+
+.chip span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dim);
+}
+
+.chip:hover {
+    transform: scale(1.06);
+}
+
+.chip:active {
+    transform: scale(0.93);
+}
+
+.chip.active {
+    border-color: var(--teal);
+    background: rgba(85, 239, 196, 0.18);
+}
+
+.chip.active span {
+    color: var(--ink);
+}
+
+/* ── Buttons ────────────────────────────────────────────── */
+.btn {
+    border: none;
+    border-radius: 999px;
+    padding: 14px 32px;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
+    min-height: 56px;
+}
+
+.btn:hover {
+    transform: scale(1.06) rotate(-1deg);
+}
+
+.btn:active {
+    transform: scale(0.92);
+}
+
+.btn-coral {
+    background: var(--coral);
+    box-shadow: 0 10px 26px rgba(255, 107, 107, 0.45);
+}
+
+.btn-teal {
+    background: var(--teal);
+    box-shadow: 0 10px 26px rgba(78, 205, 196, 0.45);
+}
+
+.btn-ghost {
+    background: #f4ecfb;
+    color: var(--dim);
+    box-shadow: 0 6px 18px rgba(162, 155, 254, 0.25);
+}
+
+.btn-huge {
+    font-size: 1.55rem;
+    padding: 18px 48px;
+    margin-top: 6px;
+}
+
+.score-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.best-badge {
+    background: var(--yellow);
+    color: #7a5c00;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 8px 22px;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(255, 230, 109, 0.6);
+    animation: pop-badge 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pop-badge {
+    0% {
+        transform: scale(0);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* ── FX canvas ──────────────────────────────────────────── */
+#fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 80;
+    pointer-events: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ── Small screens ──────────────────────────────────────── */
+@media (max-height: 560px) {
+    .card {
+        padding: 18px 22px;
+        gap: 8px;
+        border-radius: 28px;
+    }
+
+    .card-emoji {
+        font-size: 40px;
+    }
+
+    .btn-huge {
+        font-size: 1.3rem;
+        padding: 14px 36px;
+    }
+
+    .chip {
+        min-height: 56px;
+        min-width: 72px;
+    }
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Coaster Park</title>
+  <meta name="description" content="Build a theme park: lay paths, place rides and stalls, design roller coasters piece by piece with real G-forces, and keep your guests happy.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Your theme park"></canvas>
+
+  <header id="topbar" class="hud"></header>
+  <aside id="steps" class="panel hud" hidden></aside>
+  <div id="windows" class="hud"></div>
+  <div id="notes" class="hud"></div>
+  <div id="pops"></div>
+  <div id="toast" class="hud" hidden></div>
+  <div id="hint" class="hint hud" hidden></div>
+  <section id="tray" class="panel hud" hidden></section>
+  <nav id="dock" class="hud" aria-label="Build tools"></nav>
+  <section id="builder" class="panel hud" hidden></section>
+  <div id="ridebar" class="panel" hidden></div>
+
+  <div id="title">
+    <div class="title-card">
+      <div class="eyebrow">A theme park game</div>
+      <h1>Coaster Park</h1>
+      <p>Lay paths, build rides and stalls, design roller coasters piece by piece — with real speeds and G-forces — and keep your guests happy.</p>
+      <div class="title-actions">
+        <button class="btn primary big" data-act="continue" hidden>Continue your park</button>
+        <button class="btn primary big" data-act="new">New park</button>
+        <button class="btn big" data-act="sandbox">Sandbox</button>
+      </div>
+      <p class="goal">Objective: 500 guests and a park rating of 600 by the end of Year 3.</p>
+      <a class="back" href="../../index.html">← For Fun</a>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

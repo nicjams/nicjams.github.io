@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JTGS™ — Just The Good Sh*t</title>
+<meta name="description" content="The world's first pre-digestive appliance. It eats first, sends the doomed fraction to the sewer, and serves you the rest. No bathroom. Just the good sh*t.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f7f3ec;
+    --card:#fffdf8;
+    --ink:#171310;
+    --soft:#6e6558;
+    --line:#e3dbca;
+    --pipe:#eae2d1;
+    --good:#1e7d43;
+    --good-soft:#e2efe3;
+    --waste:#8a6134;
+    --waste-soft:#efe6d8;
+    --gold:#d8a41a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.6;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+  em.serif, .serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+
+  /* ===== NAV ===== */
+  nav{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 28px;border-bottom:1px solid var(--line);
+    background:rgba(247,243,236,0.9);backdrop-filter:blur(10px);
+  }
+  .logo{font-weight:700;letter-spacing:2px;font-size:1.05rem}
+  .logo sup{color:var(--good)}
+  nav .links{display:flex;gap:26px;font-size:0.85rem;color:var(--soft)}
+  nav .links a{color:inherit;text-decoration:none}
+  nav .links a:hover{color:var(--ink)}
+  .btn{
+    display:inline-block;border:1.5px solid var(--ink);border-radius:999px;
+    padding:9px 22px;font-size:0.88rem;font-weight:500;color:var(--ink);
+    text-decoration:none;background:transparent;cursor:pointer;font-family:inherit;
+    transition:background .15s ease,color .15s ease,transform .15s ease;
+  }
+  .btn:hover{background:var(--ink);color:var(--paper)}
+  .btn.solid{background:var(--ink);color:var(--paper)}
+  .btn.solid:hover{transform:translateY(-2px)}
+
+  /* ===== HERO ===== */
+  .hero{padding:96px 0 72px;text-align:center}
+  .kicker{
+    font-size:0.72rem;font-weight:500;letter-spacing:4px;text-transform:uppercase;
+    color:var(--good);margin-bottom:22px;
+  }
+  .hero h1{
+    font-family:'Instrument Serif',serif;font-weight:400;
+    font-size:clamp(2.9rem,7.5vw,5.8rem);line-height:1.02;letter-spacing:-0.01em;
+  }
+  .hero h1 .go{font-style:italic;color:var(--good)}
+  .hero p{
+    max-width:640px;margin:28px auto 0;color:var(--soft);
+    font-size:1.08rem;font-weight:300;
+  }
+  .hero p b{color:var(--ink);font-weight:500}
+  .hero .ctas{margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .hero .fine{margin-top:16px;font-size:0.75rem;color:var(--soft)}
+
+  /* ===== DEMO ===== */
+  section{padding:72px 0}
+  .sec-head{text-align:center;max-width:640px;margin:0 auto 40px}
+  h2{font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.1}
+  .sec-head p{color:var(--soft);margin-top:12px;font-weight:300}
+
+  .chips{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+  .chip{
+    display:flex;align-items:center;gap:10px;cursor:pointer;font-family:inherit;
+    background:var(--card);border:1.5px solid var(--line);border-radius:16px;
+    padding:12px 20px;text-align:left;transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease;
+  }
+  .chip .emo{font-size:1.7rem;line-height:1}
+  .chip b{display:block;font-size:0.95rem;font-weight:500;line-height:1.2}
+  .chip small{color:var(--soft);font-size:0.74rem;font-weight:300}
+  .chip:hover{transform:translateY(-2px);border-color:#c9bda2}
+  .chip.on{border-color:var(--good);box-shadow:0 6px 22px rgba(30,125,67,0.14)}
+
+  .machine{
+    background:var(--card);border:1px solid var(--line);border-radius:24px;
+    padding:10px 10px 0;box-shadow:0 24px 60px rgba(23,19,16,0.07);
+    overflow:hidden;
+  }
+  #stage{display:block;width:100%;height:auto}
+  .partLabel{
+    font-family:'Space Grotesk',sans-serif;font-size:10px;font-weight:700;
+    letter-spacing:2px;fill:#a87c0e;text-anchor:middle;
+  }
+
+  .tallies{
+    display:flex;gap:14px;justify-content:center;flex-wrap:wrap;
+    padding:18px 16px 8px;border-top:1px dashed var(--line);
+  }
+  .tally{
+    display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 20px;min-width:230px;
+  }
+  .tally.good{background:var(--good-soft)}
+  .tally.waste{background:var(--waste-soft)}
+  .tally .t-emo{font-size:1.6rem}
+  .tally b{font-size:1.5rem;line-height:1;font-weight:700}
+  .tally.good b{color:var(--good)}
+  .tally.waste b{color:var(--waste)}
+  .tally small{display:block;font-size:0.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
+  .tally em{font-style:normal;font-weight:700}
+  .tally.good em{color:var(--good)}
+  .tally.waste em{color:var(--waste)}
+
+  #verdict{
+    text-align:center;color:var(--soft);font-weight:300;font-size:1rem;
+    padding:10px 26px 24px;min-height:58px;max-width:680px;margin:0 auto;
+    opacity:0;transition:opacity .5s ease;
+  }
+  #verdict.show{opacity:1}
+  #verdict b{color:var(--ink);font-weight:500}
+
+  /* ===== STEPS ===== */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px}
+  .step .n{font-family:'Instrument Serif',serif;font-size:2.2rem;color:var(--good);line-height:1}
+  .step h3{margin:10px 0 8px;font-size:1.05rem;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .step p{color:var(--soft);font-weight:300;font-size:0.95rem}
+
+  /* ===== QUOTES ===== */
+  .quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+  .quote{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px}
+  .quote p{font-family:'Instrument Serif',serif;font-style:italic;font-size:1.2rem;line-height:1.4}
+  .quote .who{margin-top:16px;font-size:0.78rem;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+  .quote .who small{display:block;color:var(--soft);font-weight:300;letter-spacing:0;text-transform:none;font-size:0.78rem}
+
+  /* ===== FAQ ===== */
+  .faq{max-width:720px;margin:0 auto}
+  details{border-bottom:1px solid var(--line);padding:18px 4px}
+  summary{cursor:pointer;font-weight:500;font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-size:1.4rem;color:var(--good);font-weight:300}
+  details[open] summary::after{content:"–"}
+  details p{color:var(--soft);font-weight:300;margin-top:10px;font-size:0.96rem}
+
+  /* ===== RESERVE ===== */
+  .reserve-card{
+    background:var(--ink);color:var(--paper);border-radius:28px;text-align:center;
+    padding:64px 28px;
+  }
+  .reserve-card h2{color:var(--paper)}
+  .reserve-card .price{margin:14px 0 6px;font-size:1.2rem}
+  .reserve-card .price s{color:#9b9184;margin-right:10px}
+  .reserve-card .price b{color:#7fd99a}
+  .reserve-card p.note{color:#9b9184;font-weight:300;font-size:0.9rem;max-width:520px;margin:0 auto 28px}
+  .reserve-card .btn{border-color:var(--paper);color:var(--paper)}
+  .reserve-card .btn:hover{background:var(--paper);color:var(--ink)}
+
+  footer{padding:48px 24px 64px;text-align:center;color:var(--soft);font-weight:300}
+  footer .disclaimer{max-width:680px;margin:0 auto 20px;font-size:0.78rem}
+  footer a{color:var(--good);text-decoration:none;font-weight:500}
+
+  @media(max-width:640px){
+    nav .links{display:none}
+    .tally{min-width:0;flex:1}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">JTGS<sup>™</sup></div>
+  <div class="links">
+    <a href="#demo">Demo</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
+  </div>
+  <a class="btn" href="#reserve">Reserve</a>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">The World's First Pre-Digestive Appliance</div>
+    <h1>It eats first.<br>So you never <span class="go">have to go.</span></h1>
+    <p>JTGS™ intercepts every meal, digests it on your countertop, pipes the doomed fraction straight to the sewer — <b>where it was headed anyway</b> — and serves you the rest. No waste in, no waste out. No bathroom. No schedule. Just the good sh*t.</p>
+    <div class="ctas">
+      <a class="btn solid" href="#demo">Feed it something ↓</a>
+      <a class="btn" href="#reserve">Reserve yours</a>
+    </div>
+    <div class="fine">Ships never · Patent emphatically not pending · Sewer hookup sold separately</div>
+  </div>
+</header>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Feed it something.</h2>
+      <p>Every food is mostly future waste. The Core inspects your meal one unit at a time and finds out exactly how much.</p>
+    </div>
+
+    <div class="chips">
+      <button class="chip" data-food="smoothie"><span class="emo">🥤</span><span><b>Green Smoothie</b><small>pre-blended optimism</small></span></button>
+      <button class="chip" data-food="tacobell"><span class="emo">🌮</span><span><b>Taco Bell</b><small>the whole order · a decision</small></span></button>
+      <button class="chip" data-food="corn"><span class="emo">🌽</span><span><b>Corn on the Cob</b><small>the control group</small></span></button>
+    </div>
+
+    <div class="machine">
+      <svg id="stage" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" aria-label="JTGS Core inspecting a meal and splitting it into a stream for you and a stream for the drain">
+        <!-- pipes -->
+        <path id="pathIn" d="M150,235 H400" stroke="var(--pipe)" stroke-width="20" fill="none" stroke-linecap="round"/>
+        <path d="M150,235 H400" stroke="#cdc2a8" stroke-width="1.5" stroke-dasharray="2 7" fill="none"/>
+        <path id="pathGood" d="M620,200 H770 C815,200 830,175 862,158" stroke="var(--pipe)" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <path d="M620,200 H770 C815,200 830,175 862,158" stroke="#b9d4bd" stroke-width="1.5" stroke-dasharray="2 7" fill="none"/>
+        <path id="pathWaste" d="M620,290 H755 C800,290 810,325 818,360 L822,398" stroke="var(--pipe)" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <path d="M620,290 H755 C800,290 810,325 818,360 L822,398" stroke="#d4c3ab" stroke-width="1.5" stroke-dasharray="2 7" fill="none"/>
+
+        <!-- plate -->
+        <circle cx="105" cy="235" r="50" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>
+        <circle cx="105" cy="235" r="38" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+        <text id="plateFood" x="105" y="252" font-size="42" text-anchor="middle">🍽️</text>
+        <text x="105" y="315" font-size="12" letter-spacing="3" text-anchor="middle" fill="#6e6558" font-weight="500">YOUR MEAL</text>
+
+        <!-- core -->
+        <rect x="400" y="140" width="220" height="190" rx="26" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>
+        <text x="510" y="172" font-size="13" letter-spacing="4" text-anchor="middle" fill="#171310" font-weight="700">JTGS™ CORE</text>
+        <circle id="led" cx="592" cy="166" r="5" fill="#d5cbb8"/>
+        <!-- dial -->
+        <circle cx="510" cy="240" r="42" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <g id="dialTicks">
+          <g stroke="var(--good)" stroke-width="3" stroke-linecap="round">
+            <line x1="510" y1="206" x2="510" y2="216"/><line x1="510" y1="264" x2="510" y2="274"/>
+            <line x1="476" y1="240" x2="486" y2="240"/><line x1="534" y1="240" x2="544" y2="240"/>
+            <line x1="486" y1="216" x2="493" y2="223"/><line x1="527" y1="257" x2="534" y2="264"/>
+            <line x1="534" y1="216" x2="527" y2="223"/><line x1="493" y1="257" x2="486" y2="264"/>
+          </g>
+        </g>
+        <circle cx="510" cy="240" r="5" fill="var(--ink)"/>
+        <text id="coreStatus" x="510" y="312" font-size="12" letter-spacing="3" text-anchor="middle" fill="#6e6558" font-weight="500">IDLE</text>
+
+        <!-- to you -->
+        <text x="905" y="152" font-size="38" text-anchor="middle">😌</text>
+        <text x="905" y="112" font-size="12" letter-spacing="3" text-anchor="middle" fill="#1e7d43" font-weight="700">TO YOU</text>
+
+        <!-- to the drain -->
+        <ellipse cx="822" cy="415" rx="26" ry="9" fill="#171310" opacity="0.85"/>
+        <ellipse cx="822" cy="415" rx="26" ry="9" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <text x="822" y="448" font-size="12" letter-spacing="3" text-anchor="middle" fill="#8a6134" font-weight="700">TO THE DRAIN</text>
+
+        <!-- particles live here -->
+        <g id="flow"></g>
+      </svg>
+
+      <div class="tallies">
+        <div class="tally good"><span class="t-emo">😌</span><div><b id="nGood">—</b><small>units to you <em id="pGood"></em></small></div></div>
+        <div class="tally waste"><span class="t-emo">🚽</span><div><b id="nWaste">—</b><small>units to the drain <em id="pWaste"></em></small></div></div>
+      </div>
+      <p id="verdict"></p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How it works</h2>
+      <p>Three stages. Zero bathrooms. One increasingly judgmental appliance.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n serif">01</div><h3>Intercept</h3><p>Your meal goes into the hopper, not your mouth. The Core chews so you don't have to. It has better teeth than you. They're titanium.</p></div>
+      <div class="step"><div class="n serif">02</div><h3>Adjudicate</h3><p>MacroSieve™ runs every molecule through a single question: <em class="serif">will this someday need a bathroom?</em> Everything that answers yes exits through the floor.</p></div>
+      <div class="step"><div class="n serif">03</div><h3>Return</h3><p>What survives — glucose, amino acids, vitamins, and the entire flavor profile (FlavorBack™) — is served back to you as a warm, blameless purée.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>People can't stop not going</h2>
+    </div>
+    <div class="quotes">
+      <div class="quote">
+        <p>"I watched it flag 96% of my order as future waste, and honestly? Fair."</p>
+        <div class="who">Devon K.<small>Taco Bell survivor</small></div>
+      </div>
+      <div class="quote">
+        <p>"I haven't seen my bathroom in three weeks. We're strangers now. I mailed it a postcard."</p>
+        <div class="who">Priya S.<small>Founders' Edition owner</small></div>
+      </div>
+      <div class="quote">
+        <p>"As a gastroenterologist, I have so many questions, and the company has answered none of them."</p>
+        <div class="who">Dr. M.<small>Professionally alarmed</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head"><h2>Questions you definitely have</h2></div>
+    <div class="faq">
+      <details><summary>So I never poop again?</summary><p>Never. That is the product. The Core digests your meal before your body gets involved, so the waste portion of your food simply never enters you. You absorb; it excretes. Division of labor.</p></details>
+      <details><summary>Where does it all go?</summary><p>Into your existing plumbing — the same destination as always, minus you as the middleman. We didn't invent anything new. We just removed you from the supply chain.</p></details>
+      <details><summary>Is the returned food still… food?</summary><p>Legally, it is a "nutritive slurry" with the identical macros of your original meal and, thanks to FlavorBack™, the identical taste. Spiritually, yes, it's still lunch.</p></details>
+      <details><summary>What about fiber? My gut microbiome?</summary><p>Great question. Next question.</p></details>
+      <details><summary>Is this real?</summary><p>No. This is a joke website. Please continue digesting things yourself — your colon has been doing this for free, without complaint, your entire life. Maybe thank it today.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="reserve">
+  <div class="wrap">
+    <div class="reserve-card">
+      <div class="kicker" style="color:#7fd99a">Founders' Edition</div>
+      <h2>Leave the loop forever.</h2>
+      <div class="price"><s>$1,299</s><b>$0 — it's a joke</b></div>
+      <p class="note">By reserving, you acknowledge that this appliance does not exist, should not exist, and that your digestive system remains the market leader.</p>
+      <button class="btn" onclick="reserve()">Reserve for $0 →</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p class="disclaimer">JTGS™ is a satirical concept, not a medical device, kitchen appliance, or investment opportunity. No slurry was produced in the making of this page. Your gastrointestinal tract is the original just-the-good-sh*t machine — 30 feet of proven infrastructure with a 100% uptime record. Do not attempt to outsource it.</p>
+  <a href="../index.html">← back to For Fun</a>
+</footer>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const flow = $('flow'), plate = $('plateFood'), led = $('led');
+  const dial = $('dialTicks'), statusEl = $('coreStatus'), verdictEl = $('verdict');
+  const nGood = $('nGood'), nWaste = $('nWaste'), pGood = $('pGood'), pWaste = $('pWaste');
+  const pathIn = $('pathIn'), pathGood = $('pathGood'), pathWaste = $('pathWaste');
+  const LEN = { in: pathIn.getTotalLength(), good: pathGood.getTotalLength(), waste: pathWaste.getTotalLength() };
+
+  const GOODC = '#1e7d43', WASTEC = '#8a6134';
+  const SPAWN_GAP = 110, T_IN = 900, T_BRANCH = 950;
+
+  const FOODS = {
+    smoothie: {
+      emoji: '🥤', color: '#7cb356', total: 24, good: 22, pct: 92,
+      statuses: ['INTERCEPTING', 'ADJUDICATING', 'APPROVING…'],
+      verdict: '<b>22 of 24 units cleared inspection — 92% admissible.</b> A near-perfect meal. The drain barely noticed you ate.'
+    },
+    tacobell: {
+      emoji: '🌮', color: '#d98a3a', total: 25, good: 1, pct: 4,
+      statuses: ['INTERCEPTING', 'ANALYZING', 'RE-ANALYZING', 'CONCERNED', 'SALVAGING…'],
+      verdict: 'Inspection complete. Of your entire order, <b>one (1) unit was found to be food</b> — a teeny, tiny 4%. It is being returned to you now. Savor it.'
+    },
+    corn: {
+      emoji: '🌽', color: '#e3b93c', total: 24, good: 2, pct: 8,
+      statuses: ['INTERCEPTING', 'RECOGNIZING…', 'WAVING IT THROUGH'],
+      verdict: '<b>2 of 24 units absorbed.</b> The remainder passed through fully intact and will arrive at the sewer exactly as it arrived at you. Corn cannot be processed, only witnessed.'
+    }
+  };
+
+  // spread `count` indices evenly among `total` slots
+  function spreadIndices(total, count) {
+    const s = new Set();
+    for (let k = 0; k < count; k++) s.add(Math.min(total - 1, Math.floor((k + 0.5) * total / count)));
+    return s;
+  }
+  function goodSet(total, good) {
+    if (good <= 0) return new Set();
+    if (good >= total) return spreadIndices(total, total);
+    if (good <= total / 2) return spreadIndices(total, good);
+    const waste = spreadIndices(total, total - good);
+    const s = new Set();
+    for (let i = 0; i < total; i++) if (!waste.has(i)) s.add(i);
+    return s;
+  }
+
+  let run = null, dialAngle = 0, lastStatusAt = 0;
+
+  function setPos(p, pt) {
+    if (p.el.tagName === 'rect') { p.el.setAttribute('x', pt.x - 5); p.el.setAttribute('y', pt.y - 5); }
+    else { p.el.setAttribute('cx', pt.x); p.el.setAttribute('cy', pt.y); }
+    if (p.halo) { p.halo.setAttribute('cx', pt.x); p.halo.setAttribute('cy', pt.y); }
+    if (p.label) { p.label.setAttribute('x', pt.x); p.label.setAttribute('y', pt.y - 18); }
+  }
+
+  function startRun(key) {
+    const f = FOODS[key];
+    if (run) run.parts.forEach(p => p.nodes.forEach(n => n.remove()));
+    document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.food === key));
+    plate.textContent = f.emoji;
+    verdictEl.classList.remove('show');
+    verdictEl.innerHTML = '';
+    nGood.textContent = '0'; nWaste.textContent = '0';
+    pGood.textContent = ''; pWaste.textContent = '';
+    led.setAttribute('fill', GOODC);
+
+    const good = goodSet(f.total, f.good);
+    const parts = [];
+    for (let i = 0; i < f.total; i++) {
+      const isGood = good.has(i);
+      let el;
+      if (key === 'corn') {
+        el = document.createElementNS(NS, 'rect');
+        el.setAttribute('width', 10); el.setAttribute('height', 10); el.setAttribute('rx', 3);
+      } else {
+        el = document.createElementNS(NS, 'circle');
+        el.setAttribute('r', 6.5);
+      }
+      el.setAttribute('fill', f.color);
+      el.setAttribute('opacity', '0');
+      flow.appendChild(el);
+      const nodes = [el];
+      let halo = null, label = null;
+      if (key === 'tacobell' && isGood) {
+        // the lone survivor gets the full ceremony
+        el.setAttribute('r', 8);
+        halo = document.createElementNS(NS, 'circle');
+        halo.setAttribute('r', 15); halo.setAttribute('fill', 'rgba(216,164,26,0.3)');
+        flow.insertBefore(halo, el);
+        label = document.createElementNS(NS, 'text');
+        label.textContent = 'THE GOOD PART';
+        label.setAttribute('class', 'partLabel');
+        flow.appendChild(label);
+        nodes.push(halo, label);
+      }
+      parts.push({ el, halo, label, nodes, delay: i * SPAWN_GAP, isGood, routed: false, done: false });
+    }
+    run = { f, key, parts, t0: performance.now(), goodN: 0, wasteN: 0, statusIdx: 0 };
+    statusEl.textContent = f.statuses[0];
+    lastStatusAt = run.t0;
+  }
+
+  function finishRun() {
+    const f = run.f;
+    statusEl.textContent = 'IDLE';
+    led.setAttribute('fill', '#d5cbb8');
+    pGood.textContent = '· ' + f.pct + '%';
+    pWaste.textContent = '· ' + (100 - f.pct) + '%';
+    verdictEl.innerHTML = f.verdict;
+    verdictEl.classList.add('show');
+  }
+
+  function frame(t) {
+    const running = run && run.parts.some(p => !p.done);
+    dialAngle = (dialAngle + (running ? 3.2 : 0.25)) % 360;
+    dial.setAttribute('transform', `rotate(${dialAngle} 510 240)`);
+
+    if (run && running) {
+      if (t - lastStatusAt > 650 && run.statusIdx < run.f.statuses.length - 1) {
+        run.statusIdx++;
+        statusEl.textContent = run.f.statuses[run.statusIdx];
+        lastStatusAt = t;
+      }
+      for (const p of run.parts) {
+        if (p.done) continue;
+        const lt = t - run.t0 - p.delay;
+        if (lt < 0) continue;
+        if (lt < T_IN) {
+          p.el.setAttribute('opacity', '1');
+          setPos(p, pathIn.getPointAtLength(lt / T_IN * LEN.in));
+        } else if (lt < T_IN + T_BRANCH) {
+          if (!p.routed) {
+            p.routed = true;
+            if (p.isGood) p.el.setAttribute('fill', run.key === 'tacobell' ? '#d8a41a' : GOODC);
+            else if (run.key !== 'corn') p.el.setAttribute('fill', WASTEC);
+            // corn waste keeps its kernel color: structurally unchanged
+          }
+          const path = p.isGood ? pathGood : pathWaste;
+          const L = p.isGood ? LEN.good : LEN.waste;
+          setPos(p, path.getPointAtLength((lt - T_IN) / T_BRANCH * L));
+        } else {
+          p.done = true;
+          p.nodes.forEach(n => n.remove());
+          if (p.isGood) run.goodN++; else run.wasteN++;
+          nGood.textContent = run.goodN;
+          nWaste.textContent = run.wasteN;
+          if (run.parts.every(q => q.done)) finishRun();
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => startRun(btn.dataset.food));
+  });
+
+  window.reserve = function () {
+    alert("Reservation declined.\n\nYour digestive system has filed a successful counter-claim citing 'decades of loyal service.'\n\nIt's a joke — go eat something the normal way.");
+  };
+})();
+</script>
+</body>
+</html>

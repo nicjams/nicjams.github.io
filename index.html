@@ -130,6 +130,29 @@
   .sub { margin-top: 2px; color: var(--ink-dim); font-size: 17px; }
   @media (max-width: 679px) { .projects { grid-template-columns: 1fr; } }
 
+  .game-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 28px;
+    list-style: none;
+  }
+  .game-list a { display: block; height: 100%; border-radius: 11px; }
+  .game-list .card {
+    height: 100%;
+    padding: 16px 18px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px solid transparent;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .game-list a:hover .card { transform: translateY(-2px); border-color: var(--accent); }
+  .game-list h3 { margin-top: 0; font-size: 19px; }
+  .game-list a:hover h3 { color: var(--accent); }
+  .game-list .sub { margin-top: 3px; font-size: 15px; line-height: 1.35; }
+  @media (max-width: 859px) { .game-list { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 519px) { .game-list { grid-template-columns: 1fr; } }
+
   /* ---- graphics ------------------------------------------------------------ */
 
   .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 16px; list-style: none; }
@@ -201,7 +224,10 @@
   </section>
 
   <section class="section" aria-labelledby="games-title">
-    <div class="section-head"><h2 id="games-title">Games</h2></div>
+    <div class="section-head">
+      <h2 id="games-title"><a href="forFun/">Games</a></h2>
+      <a href="forFun/">For Fun &amp; more →</a>
+    </div>
     <ul class="projects">
       <li><a href="rollback/">
         <div class="shot"><img src="assets/rollback.webp" width="1200" height="750" loading="lazy"
@@ -209,6 +235,80 @@
         <h3>Rollback</h3>
         <p class="sub">Bank shots, portals and jumps in a marble-chain shooter</p>
       </a></li>
+    </ul>
+    <ul class="game-list">
+      <li><a href="forFun/danceOfTheGods/"><article class="card">
+        <h3>Dance of the Gods</h3>
+        <p class="sub">Browser RPG starring Orpheus</p>
+      </article></a></li>
+      <li><a href="forFun/kidsGames/"><article class="card">
+        <h3>Kids Games</h3>
+        <p class="sub">16 kid-friendly mini-games</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/coasterPark/"><article class="card">
+        <h3>Coaster Park</h3>
+        <p class="sub">Roller coaster tycoon</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/khet/"><article class="card">
+        <h3>Khet Chess</h3>
+        <p class="sub">Laser chess strategy</p>
+      </article></a></li>
+      <li><a href="forFun/cardGames/"><article class="card">
+        <h3>Card Table</h3>
+        <p class="sub">Multiplayer card games</p>
+      </article></a></li>
+      <li><a href="forFun/nicBox/"><article class="card">
+        <h3>NicBox</h3>
+        <p class="sub">Multiplayer party games</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/Roadblocks/"><article class="card">
+        <h3>Roadblocks</h3>
+        <p class="sub">Sliding block puzzle</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/geckoOut/gecko-out-clone.html"><article class="card">
+        <h3>Gecko Out</h3>
+        <p class="sub">Sliding puzzle</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/trophallaxis/"><article class="card">
+        <h3>Trophallaxis</h3>
+        <p class="sub">Hindgut arcade classic</p>
+      </article></a></li>
+      <li><a href="forFun/ozDDR/"><article class="card">
+        <h3>OzDDR</h3>
+        <p class="sub">Dance rhythm game</p>
+      </article></a></li>
+      <li><a href="forFun/nicCage/"><article class="card">
+        <h3>Nic Cage Puzzle Hunt</h3>
+        <p class="sub">Treasure puzzle hunt</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/dolphinOlympics/"><article class="card">
+        <h3>Dolphin Olympics</h3>
+        <p class="sub">Tricks &amp; flips arcade</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/sonicTheHedgehog/"><article class="card">
+        <h3>Sonic the Hedgehog</h3>
+        <p class="sub">Green Hill Zone platformer</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/towersOfHanoi/"><article class="card">
+        <h3>Towers of Hanoi</h3>
+        <p class="sub">Classic disk puzzle</p>
+      </article></a></li>
+      <li><a href="forFun/miscGames/michaelPhenomenon/"><article class="card">
+        <h3>Michael vs. Phenomenon</h3>
+        <p class="sub">Travolta trivia showdown</p>
+      </article></a></li>
+      <li><a href="forFun/mathGames/resGames/"><article class="card">
+        <h3>Rich Schwartz Math Games</h3>
+        <p class="sub">Mathematical game collection</p>
+      </article></a></li>
+      <li><a href="forFun/mathGames/simonAndLily/"><article class="card">
+        <h3>Simon and Lily</h3>
+        <p class="sub">Hyperbolic lattice puzzle</p>
+      </article></a></li>
+      <li><a href="forFun/"><article class="card">
+        <h3>All For Fun →</h3>
+        <p class="sub">Funny, sandboxes &amp; experiments</p>
+      </article></a></li>
     </ul>
   </section>
 
@@ -241,13 +341,28 @@
 </script>
 
 <script>
-  // Light/dark toggle: follows the system until clicked, then remembers.
-  document.getElementById('themeBtn').addEventListener('click', () => {
+  (() => {
     const root = document.documentElement;
-    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
-  });
+    const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+    const apply = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; };
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : darkMQ.matches;
+      const next = isDark ? 'light' : 'dark';
+      const sys = darkMQ.matches ? 'dark' : 'light';
+      if (next === sys) {
+        apply(null);
+        try { localStorage.removeItem('theme'); } catch (e) {}
+      } else {
+        apply(next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'theme') apply(e.newValue);
+    });
+  })();
 </script>
 </body>
 </html>

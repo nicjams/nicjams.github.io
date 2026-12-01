@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Fun — nicjams</title>
+<meta name="description" content="A scrapbook of games, puzzles, and experiments.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2b3138" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="For Fun — nicjams">
+<meta property="og:description" content="A scrapbook of games, puzzles, and experiments.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f4f6f8'/%3E%3Cpath d='M4 21c4-6 8-6 12 0s8 6 12 0' fill='none' stroke='%232f6fde' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M8 12l4-4 4 4' fill='none' stroke='%23c2185b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..800;1,8..60,400..800&display=swap" rel="stylesheet">
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #f4f6f8;
+    --ink: #1f2228;
+    --ink-dim: #71747c;
+    --accent: #2f6fde;
+
+    --serif: 'Source Serif 4', Georgia, serif;
+    --gutter: clamp(16px, 4vw, 40px);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #2b3138;
+    --surface: #353c45;
+    --ink: #e8ebef;
+    --ink-dim: #a5abb4;
+    --accent: #5a96ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #2b3138;
+      --surface: #353c45;
+      --ink: #e8ebef;
+      --ink-dim: #a5abb4;
+      --accent: #5a96ff;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 18px/1.55 var(--serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .wrap { width: min(1120px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+
+  /* ---- top ---------------------------------------------------------------- */
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: clamp(20px, 4vw, 40px) 0 clamp(18px, 3vw, 28px);
+  }
+  .brand { font: 800 clamp(28px, 4vw, 40px)/1 var(--serif); letter-spacing: -0.02em; }
+  .brand em { color: var(--accent); font-weight: 700; }
+  .top-links { display: flex; align-items: center; gap: 6px; }
+  .top-links a { padding: 8px 10px; color: var(--ink-dim); font-size: 16px; }
+  .top-links a:hover { color: var(--ink); }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-dim);
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--surface); color: var(--ink); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  h1 {
+    font: 800 clamp(34px, 5vw, 52px)/1.1 var(--serif);
+    letter-spacing: -0.02em;
+  }
+  .intro {
+    max-width: 56ch;
+    margin-top: 10px;
+    font-size: clamp(19px, 2.2vw, 22px);
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+
+  /* ---- sections & cards --------------------------------------------------- */
+
+  .section { padding-top: clamp(40px, 6vw, 68px); }
+  .section-head { margin-bottom: 18px; }
+  h2 { font: 800 clamp(24px, 3vw, 30px)/1.2 var(--serif); letter-spacing: -0.01em; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    list-style: none;
+  }
+  .cards a { display: block; height: 100%; border-radius: 13px; }
+  .card {
+    height: 100%;
+    padding: 18px 20px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid transparent;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .cards a:hover .card { transform: translateY(-2px); border-color: var(--accent); }
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .card-meta span { font-size: 16px; line-height: 1; }
+  h3 { margin-top: 8px; font: 700 21px/1.25 var(--serif); letter-spacing: -0.01em; }
+  .cards a:hover h3 { color: var(--accent); }
+  .sub { margin-top: 4px; color: var(--ink-dim); font-size: 16px; line-height: 1.4; }
+
+  main { padding-bottom: clamp(56px, 8vw, 96px); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="brand" href="../">nic<em>jams</em></a>
+  <nav class="top-links" aria-label="Site">
+    <a href="../">Home</a>
+    <a href="https://github.com/nicjams">GitHub</a>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="Switch light or dark">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <h1>For Fun</h1>
+  <p class="intro">A scrapbook of games, puzzles, and experiments.</p>
+
+  <section class="section" aria-labelledby="games-heading">
+    <div class="section-head"><h2 id="games-heading">Games</h2></div>
+    <ul class="cards">
+      <li><a href="../rollback/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🔮</span> Arcade</p>
+        <h3>Rollback</h3>
+        <p class="sub">Marble-chain shooter</p>
+      </article></a></li>
+      <li><a href="danceOfTheGods/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🪕</span> RPG</p>
+        <h3>Dance of the Gods</h3>
+        <p class="sub">Browser RPG starring Orpheus</p>
+      </article></a></li>
+      <li><a href="kidsGames/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎮</span> Collection</p>
+        <h3>Kids Games</h3>
+        <p class="sub">16 kid-friendly mini-games</p>
+      </article></a></li>
+      <li><a href="miscGames/coasterPark/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎢</span> Tycoon</p>
+        <h3>Coaster Park</h3>
+        <p class="sub">Build &amp; run a roller coaster park</p>
+      </article></a></li>
+      <li><a href="miscGames/khet/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🧩</span> Strategy</p>
+        <h3>Khet Chess</h3>
+        <p class="sub">Laser chess</p>
+      </article></a></li>
+      <li><a href="cardGames/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🃏</span> Multiplayer</p>
+        <h3>Card Table</h3>
+        <p class="sub">Shared-screen card games</p>
+      </article></a></li>
+      <li><a href="nicBox/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎲</span> Party</p>
+        <h3>NicBox</h3>
+        <p class="sub">Multiplayer party games</p>
+      </article></a></li>
+      <li><a href="miscGames/Roadblocks/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🌀</span> Puzzle</p>
+        <h3>Roadblocks</h3>
+        <p class="sub">Sliding block puzzle</p>
+      </article></a></li>
+      <li><a href="miscGames/geckoOut/gecko-out-clone.html"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🦎</span> Puzzle</p>
+        <h3>Gecko Out</h3>
+        <p class="sub">Random solvable levels</p>
+      </article></a></li>
+      <li><a href="miscGames/trophallaxis/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🐛</span> Arcade</p>
+        <h3>Trophallaxis</h3>
+        <p class="sub">Hindgut arcade classic</p>
+      </article></a></li>
+      <li><a href="ozDDR/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🕺</span> Rhythm</p>
+        <h3>OzDDR</h3>
+        <p class="sub">Dance rhythm game</p>
+      </article></a></li>
+      <li><a href="nicCage/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🏰</span> Puzzle Hunt</p>
+        <h3>Nic Cage Puzzle Hunt</h3>
+        <p class="sub">Treasure puzzle hunt</p>
+      </article></a></li>
+      <li><a href="miscGames/dolphinOlympics/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🐬</span> Arcade</p>
+        <h3>Dolphin Olympics</h3>
+        <p class="sub">Tricks &amp; flips</p>
+      </article></a></li>
+      <li><a href="miscGames/sonicTheHedgehog/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🦔</span> Platformer</p>
+        <h3>Sonic the Hedgehog</h3>
+        <p class="sub">Green Hill Zone</p>
+      </article></a></li>
+      <li><a href="miscGames/towersOfHanoi/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🗼</span> Puzzle</p>
+        <h3>Towers of Hanoi</h3>
+        <p class="sub">Classic disk puzzle</p>
+      </article></a></li>
+      <li><a href="miscGames/michaelPhenomenon/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎬</span> Trivia</p>
+        <h3>Michael vs. Phenomenon</h3>
+        <p class="sub">Travolta trivia showdown</p>
+      </article></a></li>
+      <li><a href="mathGames/resGames/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">📐</span> Math</p>
+        <h3>Rich Schwartz Math Games</h3>
+        <p class="sub">Mathematical game collection</p>
+      </article></a></li>
+      <li><a href="mathGames/simonAndLily/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🔷</span> Math Puzzle</p>
+        <h3>Simon and Lily</h3>
+        <p class="sub">Hyperbolic lattice puzzle</p>
+      </article></a></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="funny-heading">
+    <div class="section-head"><h2 id="funny-heading">Funny</h2></div>
+    <ul class="cards">
+      <li><a href="justTheGoodShit/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🚽</span> Satire</p>
+        <h3>Just The Good Sh*t™</h3>
+      </article></a></li>
+      <li><a href="doubleFeature/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎬</span> Video</p>
+        <h3>Double Feature™</h3>
+      </article></a></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="misc-heading">
+    <div class="section-head"><h2 id="misc-heading">Misc</h2></div>
+    <ul class="cards">
+      <li><a href="rachie/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">💖</span> Personal</p>
+        <h3>Rachie's Valentine</h3>
+      </article></a></li>
+      <li><a href="rubeGoldberg/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🏗️</span> Sandbox</p>
+        <h3>Rube Goldberg</h3>
+      </article></a></li>
+      <li><a href="ballMachine/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎡</span> Kinetic Sculpture</p>
+        <h3>Perpetual Commotion</h3>
+      </article></a></li>
+      <li><a href="MosaicFractal/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🎨</span> Generative</p>
+        <h3>Mosaic Fractal</h3>
+      </article></a></li>
+      <li><a href="ARTest/"><article class="card">
+        <p class="card-meta"><span aria-hidden="true">🕶️</span> Experiment</p>
+        <h3>AR Test</h3>
+      </article></a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  (() => {
+    const root = document.documentElement;
+    const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+    const apply = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; };
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : darkMQ.matches;
+      const next = isDark ? 'light' : 'dark';
+      const sys = darkMQ.matches ? 'dark' : 'light';
+      if (next === sys) {
+        apply(null);
+        try { localStorage.removeItem('theme'); } catch (e) {}
+      } else {
+        apply(next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'theme') apply(e.newValue);
+    });
+  })();
+</script>
+</body>
+</html>

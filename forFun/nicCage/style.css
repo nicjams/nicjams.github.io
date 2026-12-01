@@ -1,0 +1,523 @@
+:root {
+    --primary-gold: #D4AF37;
+    --secondary-gold: #C5A028;
+    --deep-brown: #3E2723;
+    --parchment: #F3E5AB;
+    --text-light: #F5F5F5;
+    --glass-bg: rgba(20, 10, 5, 0.2);
+    --glass-border: rgba(212, 175, 55, 0.3);
+    --shadow-color: rgba(0, 0, 0, 0.6);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Lato', sans-serif;
+    color: var(--text-light);
+    background-color: #1a1a1a;
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.background-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: -1;
+    filter: brightness(0.4) sepia(0.2);
+    transition: background-image 1s ease-in-out;
+}
+
+.container {
+    text-align: center;
+    max-width: 800px;
+    padding: 2rem;
+    width: 100%;
+}
+
+.title {
+    font-family: 'Cinzel', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--primary-gold);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 4px 10px var(--shadow-color);
+    animation: fadeInDown 1s ease-out;
+}
+
+.subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 1.2rem;
+    color: var(--parchment);
+    letter-spacing: 0.1em;
+    margin-bottom: 3rem;
+    opacity: 0.9;
+    animation: fadeInUp 1s ease-out 0.3s backwards;
+}
+
+.glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 3rem;
+    box-shadow: 0 8px 32px 0 var(--shadow-color);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    animation: zoomIn 0.8s ease-out 0.6s backwards;
+}
+
+.glass-panel:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px 0 var(--shadow-color);
+    border-color: var(--primary-gold);
+}
+
+h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    color: var(--primary-gold);
+    margin-bottom: 1.5rem;
+}
+
+p {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+    color: #e0e0e0;
+}
+
+.cta-button {
+    background: linear-gradient(135deg, var(--primary-gold), var(--secondary-gold));
+    color: var(--deep-brown);
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    padding: 1rem 3rem;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+}
+
+.cta-button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.6);
+    filter: brightness(1.1);
+}
+
+.cta-button:active {
+    transform: scale(0.98);
+}
+
+.hidden {
+    display: none;
+}
+
+/* Animations */
+@keyframes shake {
+
+    10%,
+    90% {
+        transform: translate3d(-1px, 0, 0);
+    }
+
+    20%,
+    80% {
+        transform: translate3d(2px, 0, 0);
+    }
+
+    30%,
+    50%,
+    70% {
+        transform: translate3d(-4px, 0, 0);
+    }
+
+    40%,
+    60% {
+        transform: translate3d(4px, 0, 0);
+    }
+}
+
+.shake {
+    animation: shake 0.5s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes zoomIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes zoomOut {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+}
+
+@media (max-width: 768px) {
+    .title {
+        font-size: 2.5rem;
+    }
+
+    .glass-panel {
+        padding: 2rem;
+    }
+}
+
+/* Puzzle Styles */
+.puzzle-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    grid-gap: 2px;
+    width: 300px;
+    height: 444px;
+    /* Matches ~2:3 poster aspect ratio */
+    margin: 20px auto;
+    border: 3px solid var(--primary-gold);
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+    background: #000;
+}
+
+.puzzle-tile {
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    background-size: 400% 400%;
+    /* Ensure both dimensions scale */
+    background-repeat: no-repeat;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid rgba(0, 0, 0, 0.5);
+}
+
+.puzzle-tile:hover {
+    filter: brightness(1.2);
+    z-index: 10;
+}
+
+.puzzle-tile.selected {
+    transform: scale(0.95);
+    box-shadow: 0 0 10px #f00 inset;
+    /* Red glow for "Face/Off" theme */
+    border-color: #f00;
+    filter: sepia(0.5) hue-rotate(-50deg);
+    /* Intense red shift */
+}
+
+@media (max-width: 400px) {
+    .puzzle-grid {
+        width: 240px;
+        height: 355px;
+        /* Maintain aspect ratio on mobile */
+    }
+}
+
+/* Tic-Tac-Toe Trap Styles */
+.trap-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.4);
+    background-image: url('nicCage.png');
+    /* The meme face */
+    background-size: cover;
+    background-blend-mode: overlay;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    animation: fadeIn 0.5s ease-in;
+}
+
+.trap-overlay.fade-out {
+    animation: fadeOut 0.5s ease-out forwards;
+}
+
+.ttt-container {
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    border: 3px solid #ff0000;
+    box-shadow: 0 0 50px #ff0000;
+}
+
+.ttt-title {
+    color: #bdc3c7;
+    font-size: 3rem;
+    font-family: 'Stencil', 'Impact', sans-serif;
+    letter-spacing: 5px;
+    text-shadow: 2px 2px 5px #000;
+    margin-bottom: 0.5rem;
+}
+
+.ttt-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    grid-gap: 8px;
+    /* The gaps form the bars */
+    margin: 20px auto;
+    width: 300px;
+    height: 300px;
+    background-color: #7f8c8d;
+    /* Metal bar color */
+    border: 8px solid #7f8c8d;
+    /* Outer frame */
+    box-shadow: 0 0 20px #000 inset;
+}
+
+.ttt-cell {
+    background: rgba(0, 0, 0, 0.85);
+    /* Dark spacing between bars */
+    border: none;
+    /* Borders handled by grid container */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 3.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-light);
+}
+
+.ttt-cell:hover {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.ttt-cell.x-mark {
+    color: var(--primary-gold);
+    text-shadow: 0 0 10px var(--primary-gold);
+}
+
+.ttt-cell.o-mark {
+    color: #ff0000;
+    text-shadow: 0 0 10px #ff0000;
+}
+
+.ttt-taunt {
+    font-size: 1.5rem;
+    color: #ff6666;
+    margin-top: 20px;
+    font-style: italic;
+    min-height: 2rem;
+    transition: transform 0.1s;
+}
+
+.ttt-taunt.pop {
+    transform: scale(1.2);
+}
+
+@keyframes fadeOut {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+/* Word Search Styles */
+.wordsearch-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    /* Context for SVG */
+}
+
+/* Container for grid + SVG */
+.ws-grid-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.wordsearch-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2px;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 10px;
+    border: 2px solid var(--primary-gold);
+    user-select: none;
+    touch-action: none;
+    position: relative;
+    z-index: 1;
+    /* Below SVG */
+}
+
+.ws-svg-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+    /* Above grid */
+}
+
+/* SVG Line Styles */
+.ws-line {
+    stroke: rgba(212, 175, 55, 0.6);
+    /* Gold semi-transparent */
+    stroke-width: 20;
+    stroke-linecap: round;
+    transition: all 0.2s;
+}
+
+.ws-line.found {
+    stroke: rgba(212, 175, 55, 0.8);
+    stroke-width: 22;
+    animation: pulseLine 0.5s ease-out;
+}
+
+@keyframes pulseLine {
+    0% {
+        stroke-width: 22;
+        stroke-opacity: 0.8;
+    }
+
+    50% {
+        stroke-width: 30;
+        stroke-opacity: 1;
+    }
+
+    100% {
+        stroke-width: 22;
+        stroke-opacity: 0.8;
+    }
+}
+
+.ws-cell {
+    width: 25px;
+    height: 25px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: var(--text-light);
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+/* Remove background highlights, use text color if needed */
+.agent-photo {
+    background: rgba(212, 175, 55, 0.2);
+    border: 1px solid var(--primary-gold);
+    color: var(--text-light);
+    padding: 10px;
+    text-align: center;
+    border-radius: 5px;
+    font-size: 0.9rem;
+    font-family: 'Lato', sans-serif;
+}
+
+.ws-cell.selected {
+    color: #fff;
+    text-shadow: 0 0 5px var(--primary-gold);
+}
+
+.ws-cell.found {
+    color: var(--primary-gold);
+    text-shadow: 0 0 8px var(--primary-gold);
+}
+
+.word-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+    max-width: 400px;
+}
+
+.word-item {
+    font-family: 'Cinzel', serif;
+    color: var(--parchment);
+    transition: all 0.3s;
+}
+
+.word-item.found {
+    text-decoration: line-through;
+    opacity: 0.5;
+    color: #888;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.1);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 400px) {
+    .ws-cell {
+        width: 20px;
+        height: 20px;
+        font-size: 0.7rem;
+    }
+}

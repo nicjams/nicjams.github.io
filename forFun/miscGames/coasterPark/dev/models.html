@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coaster Park models</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #16181e; --muted: #5f636c; --border: #dadce0; --accent: #2f6fde;
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc46a; font-family: var(--font); color: var(--text); }
+  canvas { display: block; }
+  #panel {
+    position: fixed; top: 12px; left: 12px; z-index: 5; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; min-width: 220px;
+  }
+  #panel h1 { font-size: 14px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
+  #panel label { display: flex; align-items: center; gap: 8px; margin: 3px 0; color: var(--muted); }
+  #panel input[type=range] { flex: 1; accent-color: var(--accent); }
+  #panel select { font: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; background: #fff; }
+  #panel .val { width: 34px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  body.shot #panel { display: none; }
+  .lbl {
+    font: 600 11px var(--font); color: var(--text); background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; white-space: nowrap; pointer-events: none;
+  }
+  .lbl small { font-weight: 500; color: var(--muted); }
+  #report { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="panel">
+  <h1>Coaster Park models</h1>
+  <label>Focus <select id="focus"><option value="">All</option></select></label>
+  <label><input type="checkbox" id="auto" checked> Auto cycle (20 s + 2 s rest)</label>
+  <label>Phase <input type="range" id="phase" min="0" max="1" step="0.001" value="0"><span class="val" id="phaseV">0</span></label>
+  <label>Occupancy <input type="range" id="occ" min="0" max="1" step="0.05" value="0.7"><span class="val" id="occV">0.7</span></label>
+  <label><input type="checkbox" id="running" checked> Running</label>
+  <label><input type="checkbox" id="broken"> Broken</label>
+</div>
+<pre id="report"></pre>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { createModel, FOOTPRINTS, HEIGHTS, KINDS, RIDE_KINDS } from '../js/models.js';
+
+const Q = new URLSearchParams(location.search);
+const SHOT = Q.has('shot');
+const FOCUS = Q.get('focus') || '';
+const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && Number.isFinite(+Q.get(k)) ? +Q.get(k) : d);
+if (SHOT) document.body.classList.add('shot');
+
+const CYCLE = 20, GAP = 2;
+const state = { t: 0, occ: num('occ', 0.7), broken: Q.get('broken') === '1', auto: true, phase: 0, running: true };
+
+// ---- renderer / scene -------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.setSize(innerWidth, innerHeight);
+Object.assign(labels.domElement.style, { position: 'fixed', top: '0', left: '0', pointerEvents: 'none' });
+document.body.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfe6f5);
+const hemi = new THREE.HemisphereLight(0xeaf4ff, 0xb3ad94, 1.2);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.025;
+scene.add(sun, sun.target);
+
+// ---- layout -----------------------------------------------------------------
+const ROWS = [
+  ['carousel', 'ferris', 'swings', 'teacups', 'pirateShip', 'dropTower'],
+  ['burger', 'drinks', 'icecream', 'balloons', 'toilets', 'rideEntrance', 'rideExit', 'parkGate', ['stationRoof', 3]],
+  ['treeOak', 'treePine', 'treeBirch', 'treePalm', 'bush', 'flowers', ['hedge', 3], 'fountain', 'statue', 'bench', 'lamp', 'bin'],
+  [['treeOak', 1], ['treeOak', 2], ['treeOak', 3], ['treePine', 1], ['treePine', 2], ['treeBirch', 1], ['treeBirch', 2],
+   ['treePalm', 1], ['treePalm', 2], ['bush', 3], ['bush', 4], ['flowers', 1], ['flowers', 2], ['flowers', 3]],
+];
+const PATH_KINDS = new Set(['bench', 'lamp', 'bin']);
+const items = [];   // { kind, model, x, z, w, d }
+const color = Q.has('color') ? parseInt(Q.get('color').replace('#', ''), 16) : undefined;
+const seedParam = Q.has('seed') ? +Q.get('seed') : undefined;
+
+const ground = new THREE.Group();
+scene.add(ground);
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x8cc46a, roughness: 0.95 });
+const pathMat = new THREE.MeshStandardMaterial({ color: 0xe3d6bd, roughness: 0.9 });
+const padMat = new THREE.MeshStandardMaterial({ color: 0x7fb85f, roughness: 0.95 });
+const tileGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+function place(kind, x, z, opts) {
+  const model = createModel(kind, opts);
+  model.root.position.set(x, 0, z);
+  scene.add(model.root);
+  return model;
+}
+function pathTile(x, z) {
+  const m = new THREE.Mesh(tileGeo, pathMat);
+  m.position.set(x, 0.004, z);
+  m.receiveShadow = true;
+  ground.add(m);
+}
+function addLabel(text, sub, x, z) {
+  const el = document.createElement('div');
+  el.className = 'lbl';
+  el.innerHTML = sub ? `${text} <small>${sub}</small>` : text;
+  const o = new CSS2DObject(el);
+  o.position.set(x, 0.02, z);
+  scene.add(o);
+}
+
+let zFront = 0;
+// ?focus=kind or ?focus=a,b,c (one row); stationRoof / hedge are shown three in a row
+const multi = (k) => (k === 'stationRoof' || k === 'hedge' ? [k, 3] : k);
+const kindsToShow = FOCUS ? [FOCUS.split(',').filter((k) => FOOTPRINTS[k]).map(multi)] : ROWS;
+for (const row of kindsToShow) {
+  let x = 0, depth = 0;
+  for (const it of row) depth = Math.max(depth, FOOTPRINTS[Array.isArray(it) ? it[0] : it][1]);
+  const isVariants = row === ROWS[3];
+  for (const it of row) {
+    const kind = Array.isArray(it) ? it[0] : it;
+    const arg = Array.isArray(it) ? it[1] : 0;
+    const [w, d] = FOOTPRINTS[kind];
+    const repeat = !isVariants && arg > 1 ? arg : 1;   // e.g. stationRoof ×3 along x
+    const z = zFront - d / 2;
+    for (let r = 0; r < repeat; r++) {
+      const cx = x + w / 2 + r * w;
+      const seed = isVariants ? arg : seedParam ?? r;
+      const model = place(kind, cx, z, { color, seed });
+      items.push({ kind, model, x: cx, z, w, d });
+      if (PATH_KINDS.has(kind)) pathTile(cx, z);
+      else {
+        const pad = new THREE.Mesh(tileGeo, padMat);
+        pad.scale.set(w, 1, d);
+        pad.position.set(cx, 0.002, z);
+        pad.receiveShadow = true;
+        if (Q.get('pads') !== '0') ground.add(pad);
+      }
+    }
+    if (kind === 'stationRoof') { // dummy track through the station tiles
+      const tr = new THREE.Group();
+      const rail = new THREE.MeshStandardMaterial({ color: 0x9aa3ae, metalness: 0.4, roughness: 0.4 });
+      const sl = new THREE.MeshStandardMaterial({ color: 0x7a4f2e, roughness: 0.9 });
+      for (const sz of [-0.13, 0.13]) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w * repeat, 0.03, 0.03), rail);
+        m.position.set(x + (w * repeat) / 2, 0.16, z + sz); m.castShadow = true; tr.add(m);
+      }
+      for (let i = 0; i < repeat * 4; i++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.4), sl);
+        m.position.set(x + 0.125 + i * 0.25, 0.13, z); m.castShadow = true; m.receiveShadow = true; tr.add(m);
+      }
+      scene.add(tr);
+    }
+    if (!SHOT || Q.get('labels') !== '0') addLabel(kind, isVariants ? `seed ${arg}` : '', x + (w * repeat) / 2, zFront + 0.35);
+    x += w * repeat + 1;
+  }
+  // a path strip in front of every row
+  if (!FOCUS) for (let i = -1; i < x; i++) pathTile(i + 0.5, zFront + 0.5);
+  zFront += depth + 2.5;
+}
+
+// Bounds of visible meshes only (hidden breakdown cues / riders don't count)
+function visibleBounds(root, box = new THREE.Box3()) {
+  root.updateWorldMatrix(true, true);
+  const b = new THREE.Box3();
+  root.traverseVisible((o) => {
+    if (!o.isMesh) return;
+    if (o.isInstancedMesh) { o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); }
+    else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); }
+    box.union(b);
+  });
+  return box;
+}
+// Ground + subtle tile grid
+const bounds = new THREE.Box3();
+for (const it of items) visibleBounds(it.model.root, bounds);
+const size = bounds.getSize(new THREE.Vector3()), mid = bounds.getCenter(new THREE.Vector3());
+const G = Math.ceil(Math.max(size.x, size.z) + 20);
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(G * 2, G * 2).rotateX(-Math.PI / 2), grassMat);
+grass.position.set(Math.round(mid.x), 0, Math.round(mid.z));
+grass.receiveShadow = true;
+ground.add(grass);
+{
+  const pts = [], n = G;
+  for (let i = -n; i <= n; i++) {
+    pts.push(i, 0, -n, i, 0, n, -n, 0, i, n, 0, i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x5f8f45, transparent: true, opacity: 0.18 }));
+  lines.position.set(Math.round(mid.x), 0.006, Math.round(mid.z));
+  ground.add(lines);
+}
+
+// ---- camera -----------------------------------------------------------------
+const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, -200, 400);
+const az = num('az', 45) * Math.PI / 180, el = num('el', 35) * Math.PI / 180;
+const target = mid.clone(); target.y = FOCUS ? Math.min(size.y * 0.42, 3.2) : 0.6;
+const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+camera.position.copy(target).addScaledVector(dir, 60);
+camera.lookAt(target);
+camera.updateMatrixWorld();
+function fit() {
+  const aspect = innerWidth / innerHeight;
+  // project every item's bounds (plus its footprint) into view space
+  const inv = camera.matrixWorldInverse;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const it of items) {
+    const b = visibleBounds(it.model.root);
+    b.expandByPoint(new THREE.Vector3(it.x - it.w / 2, 0, it.z - it.d / 2)).expandByPoint(new THREE.Vector3(it.x + it.w / 2, 0, it.z + it.d / 2));
+    if (FOCUS) b.expandByScalar(0.1);
+    for (let i = 0; i < 8; i++) {
+      const v = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(inv);
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+    }
+  }
+  const zoom = num('zoom', 1);
+  let hw = (maxX - minX) / 2 * 1.06, hh = (maxY - minY) / 2 * 1.08;
+  if (hw / hh > aspect) hh = hw / aspect; else hw = hh * aspect;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  camera.left = cx - hw / zoom; camera.right = cx + hw / zoom;
+  camera.top = cy + hh / zoom; camera.bottom = cy - hh / zoom;
+  camera.updateProjectionMatrix();
+}
+fit();
+// sun + shadow frustum around the content
+const sunDir = new THREE.Vector3(-0.45, 1, 0.55).normalize();
+sun.target.position.copy(mid).setY(0);
+sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
+const R = Math.max(size.x, size.z) * 0.6 + 2;
+Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 100 });
+sun.shadow.camera.updateProjectionMatrix();
+
+const controls = SHOT ? null : new OrbitControls(camera, renderer.domElement);
+if (controls) { controls.target.copy(target); controls.update(); }
+
+// ---- simulation ---------------------------------------------------------------
+function simState() {
+  let running = state.running, phase = state.phase;
+  if (state.auto) {
+    const m = state.t % (CYCLE + GAP);
+    running = m < CYCLE;
+    phase = running ? m / CYCLE : 0;
+  }
+  return { time: state.t, running, phase, broken: state.broken, occupancy: state.occ };
+}
+function step(dt) {
+  state.t += dt;
+  const s = simState();
+  for (const it of items) it.model.update(dt, s);
+  if (!SHOT) {
+    phaseR.value = s.phase; phaseV.textContent = s.phase.toFixed(2);
+  }
+  return s;
+}
+function render() { renderer.render(scene, camera); labels.render(scene, camera); }
+
+function report() {
+  const out = {};
+  for (const it of items) {
+    if (out[it.kind]) continue;
+    const b = visibleBounds(it.model.root);
+    out[it.kind] = {
+      w: +(b.max.x - b.min.x).toFixed(2), d: +(b.max.z - b.min.z).toFixed(2), h: +b.max.y.toFixed(2),
+      fp: FOOTPRINTS[it.kind], H: HEIGHTS[it.kind],
+      dx: [+(b.min.x - it.x).toFixed(2), +(b.max.x - it.x).toFixed(2)], dz: [+(b.min.z - it.z).toFixed(2), +(b.max.z - it.z).toFixed(2)],
+    };
+  }
+  let tris = 0, calls = 0;
+  scene.traverse((o) => { if (o.isMesh && o.visible) { calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
+  out._totals = { tris: Math.round(tris), meshes: calls };
+  const perKind = {};
+  for (const it of items) {
+    if (perKind[it.kind]) continue;
+    let t = 0, c = 0;
+    it.model.root.traverse((o) => { if (o.isMesh) { c++; const g = o.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
+    perKind[it.kind] = { tris: Math.round(t), meshes: c };
+  }
+  out._perKind = perKind;
+  return out;
+}
+
+window.__preview = { step, render, report, items, state, scene, camera };
+
+// ---- UI -----------------------------------------------------------------------
+const focusSel = document.getElementById('focus');
+for (const k of KINDS) { const o = document.createElement('option'); o.value = k; o.textContent = k; if (k === FOCUS) o.selected = true; focusSel.appendChild(o); }
+focusSel.onchange = () => { const u = new URL(location.href); if (focusSel.value) u.searchParams.set('focus', focusSel.value); else u.searchParams.delete('focus'); location.href = u; };
+const phaseR = document.getElementById('phase'), phaseV = document.getElementById('phaseV');
+const autoC = document.getElementById('auto'), runC = document.getElementById('running'), brokenC = document.getElementById('broken');
+const occR = document.getElementById('occ'), occV = document.getElementById('occV');
+occR.value = state.occ; occV.textContent = state.occ;
+brokenC.checked = state.broken;
+autoC.onchange = () => { state.auto = autoC.checked; };
+phaseR.oninput = () => { state.auto = false; autoC.checked = false; state.phase = +phaseR.value; };
+runC.onchange = () => { state.running = runC.checked; };
+brokenC.onchange = () => { state.broken = brokenC.checked; };
+occR.oninput = () => { state.occ = +occR.value; occV.textContent = state.occ; };
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); fit(); });
+
+if (SHOT) {
+  // Step the fake cycle to the requested phase (default 0.45) and render a single frame.
+  const ph = num('phase', 0.45), T = Q.has('t') ? num('t', 0) : ph * CYCLE;
+  const dt = 1 / 60;
+  step(0);
+  while (state.t < T - 1e-9) step(Math.min(dt, T - state.t));
+  render();
+  document.getElementById('report').textContent = JSON.stringify(report());
+  window.__ready = true;
+} else {
+  let last = performance.now();
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    step(dt);
+    controls.update();
+    render();
+  });
+  window.__ready = true;
+}
+</script>
+</body>
+</html>
