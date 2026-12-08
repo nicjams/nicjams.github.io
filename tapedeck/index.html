@@ -2,29 +2,426 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="refresh" content="0; url=https://mac-mini.tailbceabc.ts.net/">
-  <title>Redirecting to TapeDeck…</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; min-block-size: 100dvh; display: grid; place-items: center; padding: 1.5rem; }
-    main { text-align: center; max-width: 28rem; }
-  </style>
-  <script>
-    (function () {
-      var target = new URL('https://mac-mini.tailbceabc.ts.net/');
-      target.search = window.location.search;
-      target.hash = window.location.hash;
-      window.location.replace(target.toString());
-    })();
-  </script>
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>TapeDeck</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main>
-    <h1>Redirecting to TapeDeck…</h1>
-    <p>If you are not redirected automatically, <a href="https://mac-mini.tailbceabc.ts.net/">open TapeDeck</a>.</p>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <!-- Passcode Gate -->
+  <main id="auth-gate" class="auth-gate" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./icon.svg" alt="" width="44" height="44">
+        <div>
+          <h1>TapeDeck</h1>
+          <p class="muted">AbletonHD Audio Stream</p>
+        </div>
+      </div>
+      <form id="login-form" class="stack">
+        <div class="field">
+          <label for="passcode-input">Shared Passcode</label>
+          <span id="passcode-hint" class="hint">Enter the passcode shared with this link.</span>
+          <input
+            id="passcode-input"
+            name="passcode"
+            type="password"
+            autocomplete="current-password"
+            aria-describedby="passcode-hint passcode-error"
+            required
+            autofocus
+          >
+        </div>
+        <p id="passcode-error" class="error-text" role="alert" hidden></p>
+        <button type="submit" class="btn primary full" id="login-submit">Unlock Library</button>
+      </form>
+    </div>
   </main>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn mobile-only" id="btn-nav-drawer" aria-label="Open menu">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg>
+        </button>
+        <a href="#songs" class="brand-link" id="brand-home">
+          <img src="./icon.svg" alt="" width="28" height="28">
+          <span>TapeDeck</span>
+        </a>
+      </div>
+
+      <div class="search-wrap">
+        <label for="search-input" class="visually-hidden">Search library</label>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search songs, artists, albums... (/)"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="btn-scan" aria-label="Rescan library">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-toggle-queue" aria-label="Toggle queue" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15 6H3v2h12V6m0 4H3v2h12v-2M3 16h8v-2H3v2M17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-settings" aria-label="Settings">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.26.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <nav class="sidebar" aria-label="Library navigation" id="sidebar-nav">
+        <div class="nav-section">
+          <button type="button" class="nav-item" data-view="songs" aria-current="page">Songs</button>
+          <button type="button" class="nav-item" data-view="albums">Albums</button>
+          <button type="button" class="nav-item" data-view="artists">Artists</button>
+          <button type="button" class="nav-item" data-view="favorites">Favorites</button>
+          <button type="button" class="nav-item" data-view="recent">Recently Played</button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-heading-row">
+            <span class="nav-heading">Playlists</span>
+            <button type="button" class="icon-btn small" id="btn-new-playlist" aria-label="Create playlist">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+          </div>
+          <ul class="playlist-nav-list" id="sidebar-playlists"></ul>
+        </div>
+
+        <div class="sidebar-footer">
+          <p class="muted small" id="library-summary">Loading library...</p>
+        </div>
+      </nav>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <div class="view-header">
+          <div class="view-title-group">
+            <button type="button" class="btn ghost small" id="btn-view-back" hidden>Back</button>
+            <div>
+              <h1 id="view-title">Songs</h1>
+              <p class="muted small" id="view-subtitle"></p>
+            </div>
+          </div>
+
+          <div class="view-controls" id="view-controls">
+            <label for="sort-select" class="visually-hidden">Sort songs</label>
+            <select id="sort-select" aria-label="Sort songs">
+              <option value="recent:desc">Recently Added</option>
+              <option value="title:asc">Title (A-Z)</option>
+              <option value="artist:asc">Artist (A-Z)</option>
+              <option value="album:asc">Album (A-Z)</option>
+              <option value="duration:desc">Longest First</option>
+              <option value="plays:desc">Most Played</option>
+            </select>
+            <button type="button" class="btn secondary small" id="btn-play-all">Play All</button>
+            <button type="button" class="btn ghost small" id="btn-shuffle-all">Shuffle</button>
+          </div>
+        </div>
+
+        <div id="view-body" class="view-body"></div>
+      </main>
+
+      <aside class="queue-panel" id="queue-panel" aria-label="Play queue" hidden>
+        <div class="queue-header">
+          <h2>Up Next</h2>
+          <button type="button" class="btn ghost small" id="btn-clear-queue">Clear</button>
+        </div>
+        <ul class="queue-list" id="queue-list"></ul>
+      </aside>
+    </div>
+
+    <!-- Bottom Mobile Nav -->
+    <nav class="mobile-nav" aria-label="Quick navigation">
+      <button type="button" class="mobile-nav-btn" data-view="songs" aria-current="page">Songs</button>
+      <button type="button" class="mobile-nav-btn" data-view="albums">Albums</button>
+      <button type="button" class="mobile-nav-btn" data-view="artists">Artists</button>
+      <button type="button" class="mobile-nav-btn" data-view="playlists">Playlists</button>
+      <button type="button" class="mobile-nav-btn" data-view="favorites">Favorites</button>
+    </nav>
+
+    <!-- Persistent Player Bar -->
+    <section class="player-bar" aria-label="Audio player">
+      <div class="player-progress-row">
+        <span class="time-label" id="player-current-time">0:00</span>
+        <label for="seek-slider" class="visually-hidden">Seek position</label>
+        <input id="seek-slider" type="range" min="0" max="1000" value="0" step="1">
+        <span class="time-label" id="player-duration">0:00</span>
+      </div>
+
+      <div class="player-main-row">
+        <button type="button" class="player-track-btn" id="btn-open-now-playing" aria-label="Open Now Playing details">
+          <div class="thumb-box" id="player-thumb"></div>
+          <div class="player-meta">
+            <strong id="player-title">Nothing playing</strong>
+            <span class="muted small" id="player-artist">Select a track to stream</span>
+          </div>
+        </button>
+
+        <div class="player-transport">
+          <button type="button" class="icon-btn desktop-only" id="btn-shuffle" aria-label="Shuffle" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-prev" aria-label="Previous track">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button type="button" class="icon-btn desktop-only" id="btn-back-15" aria-label="Back 15 seconds">
+            <span class="skip-badge">-15s</span>
+          </button>
+          <button type="button" class="btn primary play-btn" id="btn-play-pause" aria-label="Play">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" id="icon-play"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" id="icon-pause" hidden><path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button type="button" class="icon-btn desktop-only" id="btn-fwd-15" aria-label="Forward 15 seconds">
+            <span class="skip-badge">+15s</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-next" aria-label="Next track">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button type="button" class="icon-btn desktop-only" id="btn-repeat" aria-label="Repeat mode: off" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+          </button>
+        </div>
+
+        <div class="player-extras desktop-only">
+          <button type="button" class="icon-btn" id="btn-player-fav" aria-label="Favorite current track" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-player-share" aria-label="Copy share link at current time">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+          </button>
+          <label for="volume-slider" class="visually-hidden">Volume</label>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.02" value="1" class="volume-slider">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Now Playing / Track Details / Timestamps Dialog -->
+  <dialog id="now-playing-dialog" closedby="any" aria-labelledby="np-dialog-title" class="modal modal-wide">
+    <div class="modal-header">
+      <h1 id="np-dialog-title">Now Playing</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+
+    <div class="np-body">
+      <div class="np-hero">
+        <div class="np-art" id="np-art"></div>
+        <div class="np-info">
+          <h2 id="np-track-title">No track selected</h2>
+          <p class="muted" id="np-track-sub"></p>
+          <p class="muted small" id="np-track-tech"></p>
+          <div class="np-action-row">
+            <button type="button" class="btn secondary small" id="np-btn-back15">-15s</button>
+            <button type="button" class="btn primary small" id="np-btn-play">Play / Pause</button>
+            <button type="button" class="btn secondary small" id="np-btn-fwd15">+15s</button>
+            <button type="button" class="btn ghost small" id="np-btn-fav" aria-pressed="false">Favorite</button>
+          </div>
+          <div class="np-action-row">
+            <button type="button" class="btn ghost small" id="np-btn-share">Copy Link at Time</button>
+            <a class="btn ghost small" id="np-btn-download" download>Download Original</a>
+            <button type="button" class="btn ghost small" id="np-btn-add-pl">Add to Playlist</button>
+            <button type="button" class="btn ghost small" id="np-btn-edit">Edit Info</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="np-controls-grid">
+        <div class="field-inline">
+          <label for="np-speed">Speed</label>
+          <select id="np-speed">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+        </div>
+        <div class="field-inline">
+          <label for="np-quality">Stream Quality</label>
+          <select id="np-quality">
+            <option value="192k">Mobile 192 kbps AAC</option>
+            <option value="320k">High 320 kbps AAC</option>
+            <option value="flac">Lossless FLAC</option>
+            <option value="original">Original File</option>
+          </select>
+        </div>
+        <div class="field-inline">
+          <button type="button" class="btn secondary small" id="np-btn-open-queue">Open Queue</button>
+        </div>
+      </div>
+
+      <section class="bookmarks-section" aria-labelledby="bookmarks-heading">
+        <h2 id="bookmarks-heading">Setlist &amp; Timestamps</h2>
+        <form id="bookmark-form" class="bookmark-form">
+          <label for="bookmark-label" class="visually-hidden">Timestamp label</label>
+          <input id="bookmark-label" type="text" placeholder="Song or moment name (e.g. Jam > Shakedown)" required>
+          <button type="submit" class="btn secondary small" id="bookmark-submit">Add at Current Time</button>
+        </form>
+        <ul class="bookmark-list" id="bookmark-list"></ul>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Create Playlist Dialog -->
+  <dialog id="playlist-dialog" closedby="any" aria-labelledby="pl-dialog-title" class="modal">
+    <div class="modal-header">
+      <h1 id="pl-dialog-title">New Playlist</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+    <form id="playlist-form" class="stack">
+      <div class="field">
+        <label for="pl-name-input">Playlist Name</label>
+        <input id="pl-name-input" type="text" required autofocus>
+      </div>
+      <div class="field">
+        <label for="pl-desc-input">Description (optional)</label>
+        <input id="pl-desc-input" type="text">
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn primary">Save Playlist</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add to Playlist Dialog -->
+  <dialog id="add-to-pl-dialog" closedby="any" aria-labelledby="add-pl-title" class="modal">
+    <div class="modal-header">
+      <h1 id="add-pl-title">Add to Playlist</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+    <div id="add-pl-list" class="stack"></div>
+  </dialog>
+
+  <!-- Edit Track Metadata Dialog -->
+  <dialog id="edit-track-dialog" closedby="any" aria-labelledby="edit-track-title" class="modal">
+    <div class="modal-header">
+      <h1 id="edit-track-title">Edit Track Metadata</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+    <form id="edit-track-form" class="stack">
+      <div class="field">
+        <label for="edit-title">Title</label>
+        <input id="edit-title" type="text" required>
+      </div>
+      <div class="field">
+        <label for="edit-artist">Artist</label>
+        <input id="edit-artist" type="text" required>
+      </div>
+      <div class="field">
+        <label for="edit-album">Album</label>
+        <input id="edit-album" type="text" required>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="edit-track-num">Track #</label>
+          <input id="edit-track-num" type="number" min="1">
+        </div>
+        <div class="field">
+          <label for="edit-year">Year</label>
+          <input id="edit-year" type="number" min="1900" max="2100">
+        </div>
+      </div>
+      <div class="field">
+        <label for="edit-genre">Genre</label>
+        <input id="edit-genre" type="text">
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn primary">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Mobile Queue Dialog -->
+  <dialog id="queue-dialog" closedby="any" aria-labelledby="queue-dialog-title" class="modal">
+    <div class="modal-header">
+      <h1 id="queue-dialog-title">Up Next</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+    <div class="stack">
+      <button type="button" class="btn ghost small" id="btn-clear-queue-modal">Clear Queue</button>
+      <ul class="queue-list" id="queue-modal-list"></ul>
+    </div>
+  </dialog>
+
+  <!-- Mobile Navigation Drawer Dialog -->
+  <dialog id="nav-drawer-dialog" closedby="any" aria-labelledby="nav-drawer-title" class="modal">
+    <div class="modal-header">
+      <h1 id="nav-drawer-title">TapeDeck Library</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+    <nav aria-label="Mobile menu" class="stack" id="mobile-drawer-nav">
+      <button type="button" class="nav-item" data-view="songs">Songs</button>
+      <button type="button" class="nav-item" data-view="albums">Albums</button>
+      <button type="button" class="nav-item" data-view="artists">Artists</button>
+      <button type="button" class="nav-item" data-view="favorites">Favorites</button>
+      <button type="button" class="nav-item" data-view="recent">Recently Played</button>
+      <button type="button" class="nav-item" data-view="playlists">Playlists</button>
+    </nav>
+  </dialog>
+
+  <!-- Settings Dialog -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title" class="modal">
+    <div class="modal-header">
+      <h1 id="settings-title">Settings</h1>
+      <form method="dialog">
+        <button type="submit" class="btn ghost small">Close</button>
+      </form>
+    </div>
+    <div class="stack">
+      <div class="field">
+        <label for="settings-quality">Default Streaming Quality</label>
+        <select id="settings-quality">
+          <option value="192k">Mobile 192 kbps AAC (fast, low data)</option>
+          <option value="320k">High 320 kbps AAC</option>
+          <option value="flac">Lossless FLAC</option>
+          <option value="original">Original File (uncompressed WAV/M4A)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="settings-theme">Theme</label>
+        <select id="settings-theme">
+          <option value="system">System Default</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="settings-stats" id="settings-stats"></div>
+      <div class="modal-footer spread">
+        <button type="button" class="btn secondary" id="settings-rescan">Rescan AbletonHD</button>
+        <button type="button" class="btn danger" id="settings-logout">Lock / Sign Out</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Live region for non-blocking status toasts -->
+  <div id="toast-region" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <audio id="audio-el" preload="metadata"></audio>
+  <script src="./app.js" type="module"></script>
 </body>
 </html>
