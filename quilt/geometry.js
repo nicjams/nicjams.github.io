@@ -1979,6 +1979,517 @@
         return parts.join('\n');
     }
 
+    // ─── Full-size Stencil Printing (tiled over standard paper) ─
+    //
+    // Stencils are drawn at true size on one big sheet that is sliced into
+    // page-sized tiles. Every page prints one tile inside a frame; the blank
+    // margin outside the frame is the overlap for taping pages together.
+    // Tiles that hold nothing are skipped.
+    const PAPER_SIZES = {
+        letter: { label: 'US Letter (8.5 × 11 in)', short: 'Letter', w: 8.5, h: 11, cssW: '8.5in', cssH: '11in' },
+        a4: { label: 'A4 (210 × 297 mm)', short: 'A4', w: 210 / 25.4, h: 297 / 25.4, cssW: '210mm', cssH: '297mm' },
+        legal: { label: 'US Legal (8.5 × 14 in)', short: 'Legal', w: 8.5, h: 14, cssW: '8.5in', cssH: '14in' },
+        tabloid: { label: 'Tabloid (11 × 17 in)', short: 'Tabloid', w: 11, h: 17, cssW: '11in', cssH: '17in' },
+        a3: { label: 'A3 (297 × 420 mm)', short: 'A3', w: 297 / 25.4, h: 420 / 25.4, cssW: '297mm', cssH: '420mm' },
+    };
+    const STENCIL_MARGIN_IN = 0.5;
+
+    function tileRowCode(r) {
+        let out = '';
+        let v = r;
+        do {
+            out = String.fromCharCode(65 + (v % 26)) + out;
+            v = Math.floor(v / 26) - 1;
+        } while (v >= 0);
+        return out;
+    }
+
+    // Pieces that are the same shape (rotations only, never mirror images)
+    // share one stencil. Returns [{ rep, ids, count, byFabric: Map }].
+    function stencilShapeGroups(pieces) {
+        const edgeTol = 0.06;
+        const angTol = 1.5;
+        const signature = pts => {
+            let q = dedupePolygon(pts, 1e-5);
+            let area2 = 0;
+            for (let i = 0; i < q.length; i++) {
+                const u = q[i];
+                const v = q[(i + 1) % q.length];
+                area2 += u.x * v.y - v.x * u.y;
+            }
+            if (area2 < 0) q = q.slice().reverse();
+            const n = q.length;
+            const out = [];
+            for (let i = 0; i < n; i++) {
+                const prev = q[(i - 1 + n) % n];
+                const cur = q[i];
+                const next = q[(i + 1) % n];
+                const ax = prev.x - cur.x, ay = prev.y - cur.y;
+                const bx = next.x - cur.x, by = next.y - cur.y;
+                const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+                const cos = la > 1e-9 && lb > 1e-9 ? Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb))) : 1;
+                out.push({ len: lb, ang: (Math.acos(cos) * 180) / Math.PI });
+            }
+            return out;
+        };
+        const same = (s1, s2) => {
+            const n = s1.length;
+            if (n !== s2.length) return false;
+            for (let r = 0; r < n; r++) {
+                let ok = true;
+                for (let i = 0; i < n && ok; i++) {
+                    const u = s1[i];
+                    const v = s2[(i + r) % n];
+                    ok = Math.abs(u.len - v.len) <= edgeTol && Math.abs(u.ang - v.ang) <= angTol;
+                }
+                if (ok) return true;
+            }
+            return false;
+        };
+        const groups = [];
+        for (const p of pieces) {
+            const sig = signature(p.finishedPts);
+            let g = null;
+            for (const cand of groups) {
+                if (same(cand.sig, sig)) { g = cand; break; }
+            }
+            if (!g) {
+                g = { rep: p, sig, ids: [], count: 0, byFabric: new Map() };
+                groups.push(g);
+            }
+            g.ids.push(p.id);
+            g.count++;
+            g.byFabric.set(p.fabricIdx, (g.byFabric.get(p.fabricIdx) || 0) + 1);
+        }
+        return groups;
+    }
+
+    // One stencil per distinct shape, laid out page by page: a stencil that
+    // fits on a page never straddles two, and bigger ones start at a page corner.
+    function stencilSheetFromShapes(pieces, fabrics, tileW, tileH) {
+        const gap = 0.2;
+        const pad = 0.1; // keeps page-sized stencils clear of the frame
+        const innerW = tileW - 2 * pad;
+        const innerH = tileH - 2 * pad;
+        const groups = stencilShapeGroups(pieces);
+        const groupOf = new Map(groups.map(g => [g.rep.id, g]));
+        const small = [];
+        const big = [];
+        for (const g of groups) {
+            const o = orientPieceMinHeight(g.rep.cutPts, g.rep.finishedPts, innerW);
+            (o.w <= innerW + 1e-6 && o.h <= innerH + 1e-6 ? small : big).push(g.rep);
+        }
+
+        const shifted = (it, dx, dy) => {
+            const g = groupOf.get(it.piece.id);
+            const fabricIdx = it.piece.fabricIdx;
+            const oneFabric = g.byFabric.size === 1;
+            return {
+                piece: it.piece,
+                finPts: it.finPts.map(q => ({ x: q.x + dx, y: q.y + dy })),
+                cutPts: it.cutPts.map(q => ({ x: q.x + dx, y: q.y + dy })),
+                centroid: { x: it.centroid.x + dx, y: it.centroid.y + dy },
+                color: oneFabric ? ((fabrics[fabricIdx] && fabrics[fabricIdx].color) || '#94a3b8') : '#94a3b8',
+                fabricIdx,
+                group: g,
+            };
+        };
+
+        // Bigger-than-a-page stencils: try a few sheet widths, keep the one using fewest pages
+        let bigItems = [];
+        let bigRows = 0;
+        let bigCols = 0;
+        if (big.length > 0) {
+            let best = null;
+            for (let c = 1; c <= 6; c++) {
+                const layout = packFabricCuttingLayout(big, { fabricWidth: tileW * c, gap });
+                // Either let strips run on down the sheet, or start a strip on a
+                // fresh row of pages when it would otherwise cross onto one.
+                for (const snap of [false, true]) {
+                    const items = [];
+                    let y = 0;
+                    for (const strip of layout.strips) {
+                        const room = tileH - (y % tileH);
+                        if (snap && y % tileH > 1e-6 && strip.h > room + 1e-6) y = Math.ceil(y / tileH - 1e-9) * tileH;
+                        for (const it of strip.items) items.push(shifted(it, 0, y - strip.y));
+                        y += strip.h + gap;
+                    }
+                    const t = tileStencilSheet({ items }, tileW, tileH);
+                    if (!best || t.pageCount < best.pages) best = { pages: t.pageCount, items, rows: t.rows, cols: t.cols };
+                }
+            }
+            bigItems = best.items;
+            bigRows = best.rows;
+            bigCols = best.cols;
+        }
+
+        // Page-sized stencils: fill whole pages, then set the pages out in a grid
+        const smallItems = [];
+        if (small.length > 0) {
+            const layout = packFabricCuttingLayout(small, { fabricWidth: innerW, gap });
+            const pages = [];
+            let cur = null;
+            for (const strip of layout.strips) {
+                if (!cur || cur.h + strip.h > innerH + 1e-6) {
+                    cur = { h: 0, strips: [] };
+                    pages.push(cur);
+                }
+                cur.strips.push({ strip, y: cur.h });
+                cur.h += strip.h + gap;
+            }
+            const cols = Math.max(bigCols, Math.min(4, Math.ceil(Math.sqrt(pages.length))));
+            pages.forEach((pg, k) => {
+                const dx = (k % cols) * tileW + pad;
+                const y0 = (bigRows + Math.floor(k / cols)) * tileH + pad;
+                for (const { strip, y } of pg.strips) {
+                    for (const it of strip.items) smallItems.push(shifted(it, dx, y0 + y - strip.y));
+                }
+            });
+        }
+
+        return {
+            id: 'stencils', name: 'Stencils', items: bigItems.concat(smallItems),
+            shapeCount: groups.length, pieceCount: pieces.length,
+        };
+    }
+
+    // The whole quilt top as one drawing, pieces in place, no seam margin.
+    function stencilSheetFromQuilt(pieces, fabrics, quiltW, quiltH) {
+        const ox = quiltW * 0.5;
+        const oy = quiltH * 0.5;
+        const items = pieces.map(p => ({
+            piece: p,
+            finPts: p.finishedPts.map(q => ({ x: q.x + ox, y: q.y + oy })),
+            cutPts: null,
+            centroid: { x: p.centroid.x + ox, y: p.centroid.y + oy },
+            color: (fabrics[p.fabricIdx] && fabrics[p.fabricIdx].color) || '#94a3b8',
+            fabricIdx: p.fabricIdx,
+            group: null,
+        }));
+        return {
+            id: 'quilt', name: 'Quilt top', items, shapeCount: pieces.length, pieceCount: pieces.length,
+            extra: `<rect x="0" y="0" width="${quiltW}" height="${quiltH}" fill="none" stroke="#000" stroke-width="0.03"/>`,
+        };
+    }
+
+    // Slice a sheet into page tiles. A tile is `used` when a stencil lies on it,
+    // and `joins` says across which of its edges a stencil continues.
+    function tileStencilSheet(sheet, tileW, tileH) {
+        const items = sheet.items;
+        let usedW = 0;
+        let usedH = 0;
+        const polys = items.map(it => it.cutPts || it.finPts);
+        const boxes = polys.map(pts => {
+            const bb = bboxOfPts(pts);
+            if (bb.maxX > usedW) usedW = bb.maxX;
+            if (bb.maxY > usedH) usedH = bb.maxY;
+            return bb;
+        });
+        const cols = Math.max(1, Math.ceil((usedW - 1e-6) / tileW));
+        const rows = Math.max(1, Math.ceil((usedH - 1e-6) / tileH));
+        const hits = (x0, y0, x1, y1) => {
+            for (let i = 0; i < polys.length; i++) {
+                const bb = boxes[i];
+                if (bb.maxX <= x0 || bb.minX >= x1 || bb.maxY <= y0 || bb.minY >= y1) continue;
+                if (clipPolyToRect(polys[i], x0, y0, x1, y1).length >= 3) return true;
+            }
+            return false;
+        };
+        // Does a stencil carry on across the line x = at (or y = at) within [lo, hi]?
+        const e = 0.01;
+        const crosses = (vertical, at, lo, hi) => {
+            for (let i = 0; i < polys.length; i++) {
+                const bb = boxes[i];
+                if (vertical) {
+                    if (bb.minX > at - e || bb.maxX < at + e || bb.maxY <= lo || bb.minY >= hi) continue;
+                    if (clipPolyToRect(polys[i], at - e, lo, at + e, hi).length >= 3) return true;
+                } else {
+                    if (bb.minY > at - e || bb.maxY < at + e || bb.maxX <= lo || bb.minX >= hi) continue;
+                    if (clipPolyToRect(polys[i], lo, at - e, hi, at + e).length >= 3) return true;
+                }
+            }
+            return false;
+        };
+        const grid = [];
+        for (let r = 0; r < rows; r++) {
+            const row = [];
+            for (let c = 0; c < cols; c++) {
+                const x0 = c * tileW;
+                const y0 = r * tileH;
+                row.push({
+                    r, c, x0, y0, code: `${tileRowCode(r)}${c + 1}`,
+                    used: hits(x0, y0, x0 + tileW, y0 + tileH),
+                    joins: { top: false, left: false, right: false, bottom: false },
+                });
+            }
+            grid.push(row);
+        }
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const t = grid[r][c];
+                if (!t.used) continue;
+                const right = c + 1 < cols ? grid[r][c + 1] : null;
+                const below = r + 1 < rows ? grid[r + 1][c] : null;
+                if (right && right.used && crosses(true, t.x0 + tileW, t.y0, t.y0 + tileH)) {
+                    t.joins.right = true;
+                    right.joins.left = true;
+                }
+                if (below && below.used && crosses(false, t.y0 + tileH, t.x0, t.x0 + tileW)) {
+                    t.joins.bottom = true;
+                    below.joins.top = true;
+                }
+            }
+        }
+        const tiles = grid.flat();
+        return { cols, rows, grid, tiles, pageCount: tiles.filter(t => t.used).length };
+    }
+
+    // Tiling for one paper size, in whichever orientation needs fewer pages.
+    // makeSheet(tileW, tileH) → sheet.
+    function planStencilTiles(makeSheet, paperKey) {
+        const key = PAPER_SIZES[paperKey] ? paperKey : 'letter';
+        const paper = PAPER_SIZES[key];
+        const build = landscape => {
+            const pw = landscape ? paper.h : paper.w;
+            const ph = landscape ? paper.w : paper.h;
+            const tileW = pw - 2 * STENCIL_MARGIN_IN;
+            const tileH = ph - 2 * STENCIL_MARGIN_IN;
+            const sheet = makeSheet(tileW, tileH);
+            const tiling = tileStencilSheet(sheet, tileW, tileH);
+            return {
+                paper, paperKey: key, landscape, pw, ph, tileW, tileH,
+                cssW: landscape ? paper.cssH : paper.cssW,
+                cssH: landscape ? paper.cssW : paper.cssH,
+                sheet: { ...sheet, ...tiling },
+                stencilPages: sheet.items.length > 0 ? tiling.pageCount : 0,
+                tapedPages: tiling.tiles.filter(t => t.used && (t.joins.top || t.joins.left || t.joins.right || t.joins.bottom)).length,
+            };
+        };
+        const portrait = build(false);
+        const landscape = build(true);
+        return landscape.stencilPages < portrait.stencilPages ? landscape : portrait;
+    }
+
+    function stencilSheetMarkup(sheet) {
+        const f = v => v.toFixed(3);
+        const mono = 'ui-monospace, Menlo, Consolas, monospace';
+        const parts = [];
+        for (const it of sheet.items) {
+            const fs = Math.max(0.09, Math.min(0.24, Math.sqrt(Math.max(it.piece.area, 0.01)) * 0.11));
+            if (it.cutPts) {
+                parts.push(`<polygon points="${ptsToSvgAttr(it.cutPts)}" fill="none" stroke="#000" stroke-width="0.014" stroke-dasharray="0.09 0.06" stroke-linejoin="round"/>`);
+            }
+            parts.push(`<polygon points="${ptsToSvgAttr(it.finPts)}" fill="${escapeXml(it.color || '#94a3b8')}" fill-opacity="0.12" stroke="#000" stroke-width="0.012" stroke-linejoin="round"/>`);
+            if (it.cutPts) {
+                for (const q of it.finPts) parts.push(`<circle cx="${f(q.x)}" cy="${f(q.y)}" r="0.028" fill="#000"/>`);
+            }
+            const g = it.group;
+            let idLine = it.piece.id;
+            let subLines = [`fabric ${it.fabricIdx + 1}`];
+            if (g && g.count > 1) {
+                idLine = g.ids.length <= 2 ? g.ids.join(' ') : `${g.ids[0]} +${g.ids.length - 1}`;
+                const fabs = Array.from(g.byFabric.entries()).sort((u, v) => u[0] - v[0]);
+                subLines = fabs.length === 1
+                    ? [`cut ${g.count} · fabric ${fabs[0][0] + 1}`]
+                    : [`cut ${g.count}`, ...fabs.map(([fi, k]) => `${k} × fabric ${fi + 1}`)];
+            }
+            const cx = it.centroid.x;
+            const sub = fs * 0.58;
+            const cy = it.centroid.y - (subLines.length - 1) * sub * 0.6;
+            parts.push(`<text x="${f(cx)}" y="${f(cy + fs * 0.1)}" text-anchor="middle" font-family="${mono}" font-size="${f(fs)}" font-weight="700" fill="#000">${escapeXml(idLine)}</text>`);
+            subLines.forEach((line, k) => {
+                parts.push(`<text x="${f(cx)}" y="${f(cy + fs * 0.82 + k * sub * 1.2)}" text-anchor="middle" font-family="${mono}" font-size="${f(sub)}" fill="#000">${escapeXml(line)}</text>`);
+            });
+        }
+        if (sheet.extra) parts.push(sheet.extra);
+        return parts.join('\n');
+    }
+
+    // mode 'pieces': one cut-out stencil per distinct shape, seam margin included.
+    // mode 'quilt': the whole top as one full-size drawing, finished sizes only.
+    function buildStencilPrintDocument(opts) {
+        const {
+            pieces = [],
+            fabrics = [],
+            quiltW = 0,
+            quiltH = 0,
+            mode = 'pieces',
+            paperKey = 'letter',
+            seamAllowanceIn = 0.25,
+            title = 'Pentagram Quilt',
+            subtitle = '',
+        } = opts;
+        const isQuilt = mode === 'quilt';
+        const quiltSheet = isQuilt ? stencilSheetFromQuilt(pieces, fabrics, quiltW, quiltH) : null;
+        const plan = planStencilTiles(
+            isQuilt ? () => quiltSheet : (tw, th) => stencilSheetFromShapes(pieces, fabrics, tw, th),
+            paperKey);
+        const sh = plan.sheet;
+        const f = v => v.toFixed(3);
+        const M = STENCIL_MARGIN_IN;
+        const { tileW, tileH, cssW, cssH } = plan;
+        const paperName = `${plan.paper.short} ${plan.landscape ? 'landscape' : 'portrait'}`;
+        const sa = `${seamAllowanceIn}"`;
+        const heading = isQuilt ? 'full-size pattern' : 'cutting stencils';
+        const used = sh.tiles.filter(t => t.used);
+        const loosePages = plan.stencilPages - plan.tapedPages;
+
+        // Small map of the sheet: which page goes where
+        const mapSvg = (() => {
+            const W = sh.cols * tileW;
+            const H = sh.rows * tileH;
+            const fs = Math.min(tileW, tileH) * 0.26;
+            const m = [];
+            m.push(`<svg class="map" viewBox="${f(-0.1)} ${f(-0.1)} ${f(W + 0.2)} ${f(H + 0.2)}" xmlns="http://www.w3.org/2000/svg">`);
+            for (const t of sh.tiles) {
+                m.push(`<rect x="${f(t.x0)}" y="${f(t.y0)}" width="${f(tileW)}" height="${f(tileH)}" fill="${t.used ? '#ffffff' : '#e5e7eb'}" stroke="#9ca3af" stroke-width="${f(fs * 0.04)}"/>`);
+            }
+            m.push(`<g fill="none" stroke="#9ca3af" stroke-width="${f(fs * 0.035)}">`);
+            for (const it of sh.items) m.push(`<polygon points="${ptsToSvgAttr(it.cutPts || it.finPts)}"/>`);
+            m.push(`</g>`);
+            // Heavy line on every edge that gets taped
+            m.push(`<g stroke="#111827" stroke-width="${f(fs * 0.13)}" stroke-linecap="round">`);
+            for (const t of used) {
+                if (t.joins.right) m.push(`<line x1="${f(t.x0 + tileW)}" y1="${f(t.y0 + tileH * 0.2)}" x2="${f(t.x0 + tileW)}" y2="${f(t.y0 + tileH * 0.8)}"/>`);
+                if (t.joins.bottom) m.push(`<line x1="${f(t.x0 + tileW * 0.2)}" y1="${f(t.y0 + tileH)}" x2="${f(t.x0 + tileW * 0.8)}" y2="${f(t.y0 + tileH)}"/>`);
+            }
+            m.push(`</g>`);
+            for (const t of used) {
+                m.push(`<text x="${f(t.x0 + tileW * 0.5)}" y="${f(t.y0 + tileH * 0.5 + fs * 0.35)}" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="${f(fs)}" font-weight="700" fill="#111827" stroke="#ffffff" stroke-width="${f(fs * 0.22)}" paint-order="stroke">${t.code}</text>`);
+            }
+            m.push(`</svg>`);
+            return m.join('');
+        })();
+
+        const steps = isQuilt
+            ? [
+                `Print all ${plan.stencilPages} pattern pages on ${escapeXml(paperName)} paper, one-sided. Each page is named by row letter and column number, for example <b>B3</b>.`,
+                `To join two pages, trim the margin off one of them along the grey frame, lay it over the other's margin so the frames and the half-diamonds meet, and tape along the join. The page map shows where each page goes.`,
+                `The joined sheet is the quilt top at full size. Cut it apart along the lines to get one stencil per piece. <b>These are finished sizes with no seam margin: add ${sa} on every side when you cut the fabric.</b>`,
+                `The pattern is drawn as seen from the <b>front</b> of the quilt. Lay stencils face up on the right side of the fabric; flipping one over gives a mirror-image piece.`,
+            ]
+            : [
+                `Print all ${plan.stencilPages} stencil pages on ${escapeXml(paperName)} paper, one-sided. Each page is named by row letter and column number, for example <b>B3</b>.`,
+                plan.tapedPages > 0
+                    ? `Stencils that fit on a page are printed whole${loosePages > 0 ? ` (${loosePages} page${loosePages === 1 ? '' : 's'} need no taping)` : ''}. A bigger stencil runs across several pages: a grey half-diamond on the frame marks each edge where it carries on, and the line under the frame names the page it carries on to. On the page map, a heavy line marks every join.`
+                    : `Every stencil fits on one page, so nothing needs taping.`,
+                ...(plan.tapedPages > 0 ? [`To join two pages, trim the margin off one of them along the grey frame, lay it over the other's margin so the frames and the half-diamonds meet, and tape along the join.`] : []),
+                `Cut each stencil out along the <b>dashed line</b>, which includes the ${sa} seam margin. The <b>solid line is the seam</b>, and the dots at its corners are the matching points for sewing.`,
+                `Each stencil names its piece, its fabric, and how many to cut when several pieces share the shape. Stencils are drawn as seen from the <b>front</b> of the quilt: lay them face up on the right side of the fabric and don't flip them.`,
+            ];
+
+        // The map goes under the instructions if its page labels stay readable
+        // there, otherwise on a page of its own.
+        const topBlock = (plan.pw < 10 ? 5.6 : 4.6) + (isQuilt ? 0 : 0.5);
+        const coverMapH = Math.max(1.2, plan.ph - topBlock - 1.0);
+        const cellAt = h => Math.min(h / (sh.rows * tileH), (plan.pw - 1.3) / (sh.cols * tileW)) * tileH;
+        const mapOwnPage = cellAt(coverMapH) < 0.34;
+        const mapH = mapOwnPage ? plan.ph - 2.1 : coverMapH;
+        const stat = isQuilt
+            ? `${sh.pieceCount} pieces · ${plan.stencilPages} pages`
+            : `${sh.shapeCount} stencil${sh.shapeCount === 1 ? '' : 's'} for ${sh.pieceCount} pieces · ${plan.stencilPages} pages, ${plan.tapedPages} of them taped`;
+        const mapFigure = `<figure class="mapcard" style="--map-h: ${mapH.toFixed(2)}in">${mapSvg}<figcaption>${stat}</figcaption></figure>`;
+        const cover = `<section class="pp cover">
+<h1>${escapeXml(title)}: ${heading}</h1>
+<p class="sub">${escapeXml(subtitle)}</p>
+<div class="check">
+<svg width="1in" height="1in" viewBox="0 0 1 1" xmlns="http://www.w3.org/2000/svg"><rect x="0.01" y="0.01" width="0.98" height="0.98" fill="none" stroke="#000" stroke-width="0.02"/></svg>
+<div><b>Check the scale first.</b> Print this page at 100% (“Actual size”, not “Fit to page”), then measure the square. It must be exactly 1 inch (2.54 cm) on each side. If it isn't, everything else will be the wrong size.</div>
+</div>
+<ol>${steps.map(t => `<li>${t}</li>`).join('')}</ol>
+${mapOwnPage ? `<p class="sub">${stat}. The page map is on the next sheet.</p>` : mapFigure}
+</section>${mapOwnPage ? `\n<section class="pp cover"><h1>Page map</h1>${mapFigure}</section>` : ''}`;
+        const frontPages = mapOwnPage ? 2 : 1;
+
+        const d = Math.min(tileW, tileH) * 0.035;
+        const diamond = (x, y) => `<polygon points="${f(x - d)},${f(y)} ${f(x)},${f(y - d)} ${f(x + d)},${f(y)} ${f(x)},${f(y + d)}" fill="#6b7280"/>`;
+        const stencilPages = used.map((t, k) => {
+            const marks = [];
+            const next = [];
+            if (t.joins.top) { marks.push(diamond(t.x0 + tileW * 0.5, t.y0)); next.push(`${sh.grid[t.r - 1][t.c].code} above`); }
+            if (t.joins.left) { marks.push(diamond(t.x0, t.y0 + tileH * 0.5)); next.push(`${sh.grid[t.r][t.c - 1].code} to the left`); }
+            if (t.joins.right) { marks.push(diamond(t.x0 + tileW, t.y0 + tileH * 0.5)); next.push(`${sh.grid[t.r][t.c + 1].code} to the right`); }
+            if (t.joins.bottom) { marks.push(diamond(t.x0 + tileW * 0.5, t.y0 + tileH)); next.push(`${sh.grid[t.r + 1][t.c].code} below`); }
+            const joinText = next.length > 0 ? `tape to ${next.join(', ')}` : 'no taping needed';
+            return `<section class="pp">
+<svg class="tile" viewBox="${f(t.x0)} ${f(t.y0)} ${f(tileW)} ${f(tileH)}" xmlns="http://www.w3.org/2000/svg"><use href="#sheet"/>${marks.join('')}<rect x="${f(t.x0)}" y="${f(t.y0)}" width="${f(tileW)}" height="${f(tileH)}" fill="none" stroke="#6b7280" stroke-width="0.024"/></svg>
+<div class="lab"><b>${t.code}</b> · page ${k + 1} of ${used.length} · ${joinText}</div>
+</section>`;
+        });
+
+        const pageCount = frontPages + stencilPages.length;
+        const docTitle = `${title} ${isQuilt ? 'pattern' : 'stencils'} (${paperName}, ${pageCount} pages)`;
+        const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeXml(docTitle)}</title>
+<style>
+@page { size: ${cssW} ${cssH}; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #e5e7eb; color: #111827; font: 11pt/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 18px; background: #111827; color: #f9fafb; font-size: 14px; }
+.bar b { font-weight: 600; }
+.bar span { color: #cbd5e1; }
+.bar button { margin-left: auto; padding: 7px 18px; border: 0; border-radius: 999px; background: #818cf8; color: #111827; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.pp { position: relative; width: ${cssW}; height: ${cssH}; margin: 18px auto; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22); overflow: hidden; }
+.tile { position: absolute; left: ${M}in; top: ${M}in; width: calc(${cssW} - ${2 * M}in); height: calc(${cssH} - ${2 * M}in); display: block; }
+.lab { position: absolute; left: ${M}in; right: ${M}in; top: calc(${cssH} - ${M}in + 0.05in); font: 7.5pt/1.2 ui-monospace, Menlo, Consolas, monospace; color: #374151; white-space: nowrap; overflow: hidden; }
+.cover { padding: 0.6in 0.65in; }
+.cover h1 { margin: 0 0 2pt; font-size: 18pt; }
+.cover .sub { margin: 0 0 12pt; color: #4b5563; font-size: 10pt; }
+.cover ol { margin: 10pt 0 12pt; padding-left: 16pt; font-size: 10pt; }
+.cover li { margin-bottom: 4pt; }
+.check { display: flex; align-items: center; gap: 14pt; padding: 9pt 11pt; border: 1pt solid #9ca3af; border-radius: 6pt; font-size: 10pt; }
+.check svg { flex: none; display: block; }
+.mapcard { margin: 0; }
+.map { display: block; width: 100%; height: var(--map-h, 2in); }
+.mapcard figcaption { margin-top: 4pt; font-size: 8.5pt; color: #374151; line-height: 1.3; text-align: center; }
+@media print {
+    html, body { background: #fff; }
+    .bar { display: none; }
+    .pp { margin: 0; box-shadow: none; height: calc(${cssH} - 0.02in); break-after: page; page-break-after: always; break-inside: avoid; }
+    .pp:last-child { break-after: auto; page-break-after: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><b>${escapeXml(title)}: ${heading}</b><span>${pageCount} pages · ${escapeXml(paperName)} · set scale to 100% and print one-sided</span><button type="button" onclick="window.print()">Print</button></div>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<g id="sheet">
+${stencilSheetMarkup(sh)}
+</g>
+</defs></svg>
+${cover}
+${stencilPages.join('\n')}
+</body>
+</html>
+`;
+        return {
+            html, pageCount, stencilPages: plan.stencilPages, tapedPages: plan.tapedPages,
+            shapeCount: sh.shapeCount, pieceCount: sh.pieceCount, plan, paperName, docTitle,
+        };
+    }
+
+    // Page counts only, for the live readout beside the print button
+    function summarizeStencilPrint(opts) {
+        const { pieces = [], fabrics = [], quiltW = 0, quiltH = 0, mode = 'pieces', paperKey = 'letter' } = opts;
+        const quiltSheet = mode === 'quilt' ? stencilSheetFromQuilt(pieces, fabrics, quiltW, quiltH) : null;
+        const plan = planStencilTiles(
+            quiltSheet ? () => quiltSheet : (tw, th) => stencilSheetFromShapes(pieces, fabrics, tw, th),
+            paperKey);
+        return {
+            stencilPages: plan.stencilPages,
+            tapedPages: plan.tapedPages,
+            shapeCount: plan.sheet.shapeCount,
+            pieceCount: plan.sheet.pieceCount,
+            paperName: `${plan.paper.short} ${plan.landscape ? 'landscape' : 'portrait'}`,
+        };
+    }
+
     const api = {
         getIntersection,
         polygonSignedArea,
@@ -2013,6 +2524,10 @@
         planAssembly,
         detectSewMethod,
         generateAssemblyStepSVG,
+        PAPER_SIZES,
+        stencilShapeGroups,
+        buildStencilPrintDocument,
+        summarizeStencilPrint,
     };
 
     if (typeof window !== 'undefined') window.QuiltGeo = api;

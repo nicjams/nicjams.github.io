@@ -678,6 +678,65 @@ body.dragover-stage .fabric-dropzone {
     color: var(--ink);
 }
 
+.print-card {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--field-bg);
+    border: 1px solid var(--accent-line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.print-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-dim);
+}
+
+.print-head strong {
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.print-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.print-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 170px;
+    min-width: 0;
+}
+
+.print-field-wide {
+    flex: 2 1 260px;
+}
+
+.print-field .control-label {
+    margin: 0;
+}
+
+.print-btn {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.print-card .label-hint {
+    margin: 0;
+}
+
 .cut-cards-list {
     display: flex;
     flex-direction: column;

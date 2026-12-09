@@ -1496,6 +1496,66 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    // ─── Printable full-size stencils ───────────────────────────
+    const PRINT_PREFS_KEY = 'quilt.printPrefs.v1';
+    let printPaper = /^en-(US|CA)\b/i.test(navigator.language || '') ? 'letter' : 'a4';
+    let printMode = 'pieces';
+    try {
+        const saved = JSON.parse(localStorage.getItem(PRINT_PREFS_KEY) || 'null');
+        if (saved && Geo.PAPER_SIZES[saved.paper]) printPaper = saved.paper;
+        if (saved && (saved.mode === 'pieces' || saved.mode === 'quilt')) printMode = saved.mode;
+    } catch (_err) { /* private mode: keep the defaults */ }
+
+    function stencilPrintOptions() {
+        const ruleText = cfg.mapType === 'bird' ? `Bird Map Δ${cfg.birdK}` : `Pentagram skip ${cfg.skip}`;
+        return {
+            pieces: buildResult.pieces,
+            fabrics,
+            quiltW: cfg.quiltW,
+            quiltH: cfg.quiltH,
+            mode: printMode,
+            paperKey: printPaper,
+            seamAllowanceIn: cfg.seamAllowanceIn,
+            title: 'Pentagram Quilt',
+            subtitle: `${fmtQuiltBox()} · ${cfg.n}-gon (${ruleText}) · ${buildResult.pieces.length} pieces · ${fmtDim(cfg.seamAllowanceIn, 2)} seam margin`,
+        };
+    }
+
+    function renderPrintSummary() {
+        const el = document.getElementById('print-summary');
+        if (!el || !buildResult) return;
+        const sum = Geo.summarizeStencilPrint(stencilPrintOptions());
+        const pages = n => `${n} page${n === 1 ? '' : 's'}`;
+        if (sum.stencilPages === 0) {
+            el.textContent = 'No pieces in frame.';
+        } else if (printMode === 'quilt') {
+            el.innerHTML = `<b>${pages(sum.stencilPages)}</b> of ${sum.paperName} paper, all taped into one sheet the size of the quilt. Cut it apart along the seam lines and add ${fmtDim(cfg.seamAllowanceIn, 2)} all round when you cut the fabric.`;
+        } else {
+            const shared = sum.shapeCount < sum.pieceCount
+                ? `${sum.shapeCount} stencils cover all ${sum.pieceCount} pieces, because pieces of the same shape share one`
+                : (sum.pieceCount === 1 ? 'one stencil for the single piece' : `one stencil for each of the ${sum.pieceCount} pieces`);
+            const taped = sum.tapedPages === 0
+                ? 'Every stencil fits on a single page, so nothing needs taping.'
+                : `${pages(sum.tapedPages)} carry stencils bigger than a sheet and get taped together.`;
+            el.innerHTML = `<b>${pages(sum.stencilPages)}</b> of ${sum.paperName} paper: ${shared}. ${taped}`;
+        }
+    }
+
+    function openStencilPrintPages() {
+        if (!buildResult) return;
+        const doc = Geo.buildStencilPrintDocument(stencilPrintOptions());
+        if (doc.stencilPages === 0) return;
+        const blob = new Blob([doc.html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, '_blank');
+        if (!win) {
+            // Pop-up blocked: hand over the same pages as a file instead
+            const paper = doc.paperName.toLowerCase().replace(/\s+/g, '-');
+            downloadTextFile(`pentagram-quilt-${printMode === 'quilt' ? 'pattern' : 'stencils'}-${paper}.html`, doc.html, 'text/html');
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
     function renderGuideContents() {
         if (!buildResult || !yardageResult) return;
         const m = buildResult.metrics;
@@ -1573,10 +1633,36 @@
                 `;
             }).join('');
 
+        const paperOptions = Object.entries(Geo.PAPER_SIZES).map(([key, ps]) =>
+            `<option value="${key}"${key === printPaper ? ' selected' : ''}>${ps.label}</option>`).join('');
+
         guidePaneCutting.innerHTML = `
+            <div class="print-card">
+                <div class="print-head">
+                    <strong>Print full-size stencils</strong>
+                    <span>Tiled over ordinary paper; tape the sheets together where a piece is bigger than one.</span>
+                </div>
+                <div class="print-row">
+                    <label class="print-field">
+                        <span class="control-label">Paper</span>
+                        <select id="print-paper" class="select-input">${paperOptions}</select>
+                    </label>
+                    <label class="print-field print-field-wide">
+                        <span class="control-label">What to print</span>
+                        <select id="print-mode" class="select-input">
+                            <option value="pieces"${printMode === 'pieces' ? ' selected' : ''}>One stencil per shape, seam margin included</option>
+                            <option value="quilt"${printMode === 'quilt' ? ' selected' : ''}>Whole quilt top at full size, no seam margin</option>
+                        </select>
+                    </label>
+                    <button type="button" class="btn btn-primary print-btn" data-print-stencils>Open print pages</button>
+                </div>
+                <p id="print-summary" class="label-hint"></p>
+            </div>
             <div class="spec-note">Pieces are grouped by fabric and nested onto <strong>40"</strong>-wide horizontal strips with a <strong>${fmtDim(cfg.seamAllowanceIn, 2)}</strong> seam margin. Slice each horizontal strip across the fabric first, then cut the triangles along it.</div>
             <div class="cut-cards-list">${cutCards || '<p class="label-hint">No pieces in frame.</p>'}</div>
         `;
+
+        renderPrintSummary();
 
         // 2. Assembly Pane
         assemblyPlan = Geo.planAssembly(buildResult, {
@@ -1794,7 +1880,21 @@
         if (window.PoincareUI) window.PoincareUI.openModal('guide-modal');
     }
 
+    guidePaneCutting.addEventListener('change', e => {
+        if (e.target.id === 'print-paper' && Geo.PAPER_SIZES[e.target.value]) printPaper = e.target.value;
+        else if (e.target.id === 'print-mode') printMode = e.target.value === 'quilt' ? 'quilt' : 'pieces';
+        else return;
+        try {
+            localStorage.setItem(PRINT_PREFS_KEY, JSON.stringify({ paper: printPaper, mode: printMode }));
+        } catch (_err) { /* not saved; the choice still applies now */ }
+        renderPrintSummary();
+    });
+
     guidePaneCutting.addEventListener('click', e => {
+        if (e.target.closest('[data-print-stencils]')) {
+            openStencilPrintPages();
+            return;
+        }
         const btn = e.target.closest('[data-export-fabric-svg]');
         if (!btn) return;
         const idx = parseInt(btn.dataset.exportFabricSvg, 10);
