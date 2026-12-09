@@ -755,6 +755,161 @@ body.dragover-stage .fabric-dropzone {
     margin-bottom: 0;
 }
 
+/* Assembly step viewer */
+.asm-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.asm-viewer[hidden] {
+    display: none;
+}
+
+.asm-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.asm-bar .asm-nav {
+    width: auto;
+    min-width: 76px;
+    padding: 7px 14px;
+    font-size: 12px;
+}
+
+.asm-bar .asm-nav:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.asm-pos {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.asm-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    text-align: center;
+}
+
+.asm-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+
+.asm-text {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.asm-text h4 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.asm-text #asm-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.asm-text p strong {
+    color: var(--ink);
+}
+
+.asm-text .cut-export-btn {
+    align-self: flex-start;
+}
+
+.asm-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 11px;
+    color: var(--ink-dim);
+}
+
+.asm-legend:empty {
+    display: none;
+}
+
+.asm-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.asm-key i {
+    display: inline-block;
+    font-style: normal;
+}
+
+.asm-key .k-sew {
+    width: 20px;
+    height: 0;
+    border-top: 3px solid #4f46e5;
+    border-radius: 2px;
+}
+
+.asm-key .k-open {
+    width: 20px;
+    height: 0;
+    border-top: 3px dotted #ea580c;
+}
+
+.asm-key .k-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #4f46e5;
+}
+
+.asm-key .k-num {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid #0f172a;
+    color: #0f172a;
+    font: 700 9px/15px var(--mono);
+    text-align: center;
+}
+
+.asm-order-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-dim);
+}
+
+.asm-order-list b {
+    color: var(--ink);
+}
+
+.asm-rings summary {
+    margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+    .asm-stage {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* Welcome & Gift Card Modal */
 .welcome-modal-panel {
     width: min(410px, calc(100vw - 32px));

@@ -1439,6 +1439,546 @@
         return parts.join('\n');
     }
 
+    // ─── Assembly Planner (sewing order) ─────────────────────
+    //
+    // A ring sits between an outer polygon O and an inner polygon I, cut into
+    // 2n triangles: a_j = (O[j], O[j+1], A[j]) on the outer edge and
+    // b_j = (O[j], A[j-1], A[j]) on the inner edge, where A is I re-indexed.
+    //
+    // A machine seam is one straight line, so a ring can be pieced with plain
+    // edge-to-edge seams only if a seam line runs straight through each corner
+    // A[j]. That holds for the pentagram rule (and bird order 1): each inner
+    // edge extends in a straight line out to an outer vertex, so the triangles
+    // pair into units that go round the center like a pinwheel log cabin, with
+    // one partial seam where the round closes. For bird order k >= 2 no two of
+    // the six seams at a corner line up, so every corner has to be set in.
+    function clipSegmentToRect(a, b, rect) {
+        let t0 = 0;
+        let t1 = 1;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const p = [-dx, dx, -dy, dy];
+        const q = [a.x - rect.xMin, rect.xMax - a.x, a.y - rect.yMin, rect.yMax - a.y];
+        for (let i = 0; i < 4; i++) {
+            if (Math.abs(p[i]) < 1e-12) {
+                if (q[i] < 0) return null;
+            } else {
+                const r = q[i] / p[i];
+                if (p[i] < 0) {
+                    if (r > t1) return null;
+                    if (r > t0) t0 = r;
+                } else {
+                    if (r < t0) return null;
+                    if (r < t1) t1 = r;
+                }
+            }
+        }
+        const out = {
+            a: { x: a.x + t0 * dx, y: a.y + t0 * dy },
+            b: { x: a.x + t1 * dx, y: a.y + t1 * dy },
+            aIsVertex: t0 < 1e-9,
+            bIsVertex: t1 > 1 - 1e-9,
+        };
+        if (Math.hypot(out.b.x - out.a.x, out.b.y - out.a.y) < 0.02) return null;
+        return out;
+    }
+
+    function pointsCollinear(p, q, r) {
+        const ax = q.x - p.x, ay = q.y - p.y;
+        const bx = r.x - p.x, by = r.y - p.y;
+        const la = Math.hypot(ax, ay);
+        const lb = Math.hypot(bx, by);
+        if (la < 1e-9 || lb < 1e-9) return true;
+        return Math.abs(ax * by - ay * bx) <= 1e-6 * la * lb;
+    }
+
+    function planAssembly(build, opts = {}) {
+        const {
+            mapType = 'pentagram',
+            quiltW = 48,
+            quiltH = 48,
+            clipToQuilt = true,
+            borderWidthIn = 0,
+            seamAllowanceIn = 0.25,
+        } = opts;
+
+        const seq = (build && build.seq) || [];
+        const R = (build && build.actualRings) || 0;
+        const n = seq.length > 0 ? seq[0].length : 0;
+        const plan = { method: 'none', rings: [], steps: [], n, clockwise: true };
+        if (n < 5 || R < 1 || !build.pieces || build.pieces.length === 0) return plan;
+
+        const rect = clipToQuilt
+            ? { xMin: -quiltW * 0.5, xMax: quiltW * 0.5, yMin: -quiltH * 0.5, yMax: quiltH * 0.5 }
+            : { xMin: -1e9, xMax: 1e9, yMin: -1e9, yMax: 1e9 };
+        const byId = new Map(build.pieces.map(p => [p.id, p]));
+        const has = id => byId.has(id);
+        const isBird = mapType === 'bird';
+        const mod = i => ((i % n) + n) % n;
+        const mid = (p, q) => ({ x: (p.x + q.x) * 0.5, y: (p.y + q.y) * 0.5 });
+        const sa = `${seamAllowanceIn}"`;
+
+        // On screen y points down, so positive signed area reads as clockwise.
+        const idxClockwise = polygonSignedArea(seq[0]) > 0;
+
+        const pushSeam = (list, p, q, style, dots) => {
+            const c = clipSegmentToRect(p, q, rect);
+            if (!c) return false;
+            list.push({ a: c.a, b: c.b, style });
+            if (dots) {
+                if (c.aIsVertex) dots.push(c.a);
+                if (c.bIsVertex) dots.push(c.b);
+            }
+            return true;
+        };
+
+        const centerPiece = byId.get('C0');
+        plan.steps.push({
+            kind: 'center',
+            ringNum: 0,
+            title: 'Start at the center',
+            html: centerPiece
+                ? `<p>Everything is built outward from the center piece <code>C0</code>, one ring at a time. Finish each ring completely and press it flat before starting the next.</p>`
+                : `<p>Everything is built outward from the middle, one ring at a time. Finish each ring completely and press it flat before starting the next.</p>`,
+            seams: [],
+            dots: [],
+            labels: centerPiece ? [{ x: centerPiece.centroid.x, y: centerPiece.centroid.y, text: 'C0', pieceId: 'C0' }] : [],
+        });
+
+        let pinwheelRings = 0;
+        let setinRings = 0;
+
+        for (let ringNum = 1; ringNum <= R; ringNum++) {
+            const stepIdx = R - ringNum;
+            const O = seq[stepIdx];
+            const I = seq[stepIdx + 1];
+            if (!O || !I) continue;
+            const Ov = j => O[mod(j)];
+            const A = j => I[mod(isBird ? j : j - 1)];
+            const aId = j => `R${ringNum}-${mod(j) + 1}a`;
+            const bId = j => `R${ringNum}-${mod(j) + 1}b`;
+
+            let anyPiece = false;
+            for (let j = 0; j < n && !anyPiece; j++) anyPiece = has(aId(j)) || has(bId(j));
+            if (!anyPiece) continue;
+
+            // Does a seam line run straight through every inner corner?
+            let back = true;
+            let fwd = true;
+            for (let j = 0; j < n; j++) {
+                if (back && !pointsCollinear(Ov(j + 1), A(j), A(j - 1))) back = false;
+                if (fwd && !pointsCollinear(Ov(j), A(j), A(j + 1))) fwd = false;
+                if (!back && !fwd) break;
+            }
+
+            const inner = ringNum === 1 ? 'the center' : `the finished rings 1–${ringNum - 1}`;
+            const innerShort = ringNum === 1 ? 'the center' : 'the finished middle';
+
+            if (back || fwd) {
+                // ── Pinwheel rounds: straight seams, one partial seam per closed ring
+                pinwheelRings++;
+                const dir = back ? -1 : 1;
+                const units = [];
+                for (let j = 0; j < n; j++) {
+                    const a = aId(j);
+                    const b = back ? bId(j) : bId(j + 1);
+                    const prevB = back ? bId(j + 1) : bId(j);
+                    const outerEnd = back ? Ov(j + 1) : Ov(j);
+                    const corner = A(j);
+                    const far = back ? A(j - 1) : A(j + 1);
+                    const pairSeam = [back ? Ov(j) : Ov(j + 1), A(j)];
+                    const ids = [a, b].filter(has);
+                    const present = ids.length > 0;
+                    const dep = present && has(a) && has(prevB) && !!clipSegmentToRect(corner, outerEnd, rect);
+                    const centerContact = present && has(b) && !!clipSegmentToRect(far, corner, rect);
+
+                    let label;
+                    if (ids.length === 2) {
+                        label = back
+                            ? `R${ringNum}-${mod(j) + 1}`
+                            : `R${ringNum}-${mod(j) + 1}a+${mod(j + 1) + 1}b`;
+                    } else {
+                        label = ids[0] || '';
+                    }
+
+                    let cx = 0, cy = 0, wsum = 0;
+                    for (const id of ids) {
+                        const pc = byId.get(id);
+                        const w = Math.max(pc.area, 1e-6);
+                        cx += pc.centroid.x * w;
+                        cy += pc.centroid.y * w;
+                        wsum += w;
+                    }
+
+                    units.push({
+                        j, ids, present, dep, centerContact, label,
+                        isPair: ids.length === 2,
+                        outerEnd, corner, far, pairSeam,
+                        centroid: wsum > 0 ? { x: cx / wsum, y: cy / wsum } : null,
+                    });
+                }
+
+                const presentUnits = units.filter(u => u.present);
+                const closed = presentUnits.length === n && units.every(u => u.dep);
+
+                let start = back ? n - 1 : 0;
+                if (!closed) {
+                    for (let k = 0; k < n; k++) {
+                        const j = mod((back ? n - 1 : 0) + dir * k);
+                        if (units[j].present && !units[j].dep) {
+                            start = j;
+                            break;
+                        }
+                    }
+                }
+                const ordered = [];
+                for (let k = 0; k < n; k++) {
+                    const u = units[mod(start + dir * k)];
+                    if (u.present) ordered.push(u);
+                }
+                ordered.forEach((u, i) => { u.order = i + 1; });
+                const floats = ordered.filter(u => !u.dep && !u.centerContact).length;
+
+                const sewClockwise = (dir === 1) === idxClockwise;
+                const turnWord = sewClockwise ? 'clockwise' : 'counter-clockwise';
+
+                // Step: pair the triangles into units
+                const pairSeams = [];
+                const pairLabels = [];
+                let pairCount = 0;
+                for (const u of ordered) {
+                    if (u.isPair && pushSeam(pairSeams, u.pairSeam[0], u.pairSeam[1], 'sew')) pairCount++;
+                    for (const id of u.ids) {
+                        const pc = byId.get(id);
+                        pairLabels.push({ x: pc.centroid.x, y: pc.centroid.y, text: id.replace(/^R\d+-/, ''), pieceId: id });
+                    }
+                }
+                if (pairCount > 0) {
+                    const pairing = back
+                        ? `each <code>a</code> triangle to the <code>b</code> triangle with the same number (<code>R${ringNum}-1a</code> + <code>R${ringNum}-1b</code>, and so on)`
+                        : `each <code>a</code> triangle to the <code>b</code> triangle one number up (<code>R${ringNum}-1a</code> + <code>R${ringNum}-2b</code>, and so on)`;
+                    plan.steps.push({
+                        kind: 'pair',
+                        ringNum,
+                        title: `Ring ${ringNum}: pair the triangles`,
+                        html: `<p>Sew ${pairing} along the highlighted edge. That makes <strong>${pairCount}</strong> two-piece units, each with one long straight side.</p>` +
+                            `<p>These are ordinary edge-to-edge seams. Press them open, or toward the darker fabric.</p>`,
+                        seams: pairSeams,
+                        dots: [],
+                        labels: pairLabels,
+                        labelKind: 'piece',
+                    });
+                }
+
+                // Step: sew the units round the center
+                const roundSeams = [];
+                const roundLabels = [];
+                let closeSeam = null;
+                ordered.forEach((u, i) => {
+                    if (closed && i === 0) {
+                        const stop = mid(u.far, u.corner);
+                        pushSeam(roundSeams, u.far, stop, 'sew');
+                        pushSeam(roundSeams, stop, u.outerEnd, 'open');
+                        closeSeam = [stop, u.outerEnd];
+                    } else {
+                        pushSeam(roundSeams, u.far, u.outerEnd, 'sew');
+                    }
+                    if (u.centroid) roundLabels.push({ x: u.centroid.x, y: u.centroid.y, text: String(u.order) });
+                });
+
+                const orderList = ordered.map(u => `<span><b>${u.order}</b> ${u.label}</span>`).join('');
+                const orderDetails = `<details class="cut-details asm-order"><summary>Unit order (${ordered.length})</summary><div class="asm-order-list">${orderList}</div></details>`;
+                const floatNote = floats > 0
+                    ? `<p>${floats === 1 ? 'One edge piece touches' : `${floats} edge pieces touch`} only the unit that follows ${floats === 1 ? 'it' : 'them'}, not ${innerShort}. Sew ${floats === 1 ? 'it' : 'each'} to that next unit first, then add the two together.</p>`
+                    : '';
+
+                let roundHtml;
+                if (closed) {
+                    roundHtml =
+                        `<p>Add the units to ${inner} in the numbered order, working ${turnWord}. Each goes on along its long side.</p>` +
+                        `<p><strong>Unit 1 starts with a partial seam.</strong> Sew only the solid part, from the far corner to about halfway along ${innerShort}'s edge, and leave the dashed part loose.</p>` +
+                        `<p>Every unit after that is one straight seam, edge to edge: it runs across ${innerShort}'s next edge and on over the end of the unit before it. Pin where the unit's own seam meets the corner so the points match, and press each seam outward before adding the next.</p>`;
+                } else {
+                    roundHtml =
+                        `<p>Add the units to ${inner} in the numbered order, working ${turnWord}. Each goes on along its long side with one straight seam, edge to edge, running across ${innerShort}'s edge and on over the end of the unit before it.</p>` +
+                        `<p>This ring runs off the edge of the quilt, so it never closes up and needs no partial seam. Press each seam outward before adding the next.</p>`;
+                }
+                plan.steps.push({
+                    kind: 'round',
+                    ringNum,
+                    title: `Ring ${ringNum}: sew the units around`,
+                    html: roundHtml + floatNote + orderDetails,
+                    seams: roundSeams,
+                    dots: [],
+                    labels: roundLabels,
+                    labelKind: 'order',
+                });
+
+                if (closed && closeSeam) {
+                    const closeSeams = [];
+                    pushSeam(closeSeams, closeSeam[0], closeSeam[1], 'sew');
+                    plan.steps.push({
+                        kind: 'close',
+                        ringNum,
+                        title: `Ring ${ringNum}: finish the partial seam`,
+                        html: `<p>Unit ${ordered.length} now lies across the loose end of unit 1. Go back to unit 1 and finish its seam, from where you stopped out to the raw edge.</p>` +
+                            `<p>Ring ${ringNum} is complete. Press it flat and check that it lies smooth before moving outward.</p>`,
+                        seams: closeSeams,
+                        dots: [],
+                        labels: [],
+                        ringDone: true,
+                    });
+                }
+
+                plan.rings.push({ ringNum, method: 'pinwheel', dir, closed, floats, units: ordered });
+            } else {
+                // ── Set-in rounds: band of triangles, then pivot round the corners
+                setinRings++;
+                const bandSeams = [];
+                const bandDots = [];
+                const bandLabels = [];
+                let pieceCount = 0;
+                let full = true;
+                for (let j = 0; j < n; j++) {
+                    for (const id of [aId(j), bId(j)]) {
+                        if (has(id)) {
+                            pieceCount++;
+                            const pc = byId.get(id);
+                            bandLabels.push({ x: pc.centroid.x, y: pc.centroid.y, text: id.replace(/^R\d+-/, ''), pieceId: id });
+                        } else {
+                            full = false;
+                        }
+                    }
+                }
+                const seamDefs = [];
+                for (let j = 0; j < n; j++) {
+                    if (has(aId(j)) && has(bId(j))) seamDefs.push([Ov(j), A(j)]);
+                    if (has(aId(j)) && has(bId(j + 1))) seamDefs.push([Ov(j + 1), A(j)]);
+                }
+                const closedBand = full && seamDefs.length === 2 * n &&
+                    seamDefs.every(s => !!clipSegmentToRect(s[0], s[1], rect));
+                let bandSeamCount = 0;
+                seamDefs.forEach((s, i) => {
+                    const style = closedBand && i === 0 ? 'open' : 'sew';
+                    if (pushSeam(bandSeams, s[0], s[1], style, bandDots) && style === 'sew') bandSeamCount++;
+                });
+
+                if (bandSeamCount > 0) {
+                    plan.steps.push({
+                        kind: 'band',
+                        ringNum,
+                        title: `Ring ${ringNum}: sew the band`,
+                        html: `<p>Join ring ${ringNum}'s <strong>${pieceCount}</strong> triangles side by side in order (<code>1a</code>, <code>1b</code> … then <code>2a</code>), <strong>${bandSeamCount}</strong> short seams in all, to make a flat band.</p>` +
+                            `<p><strong>Sew every seam dot to dot:</strong> start and stop exactly on the corner of the seam line (${sa} in from each raw edge), backstitch, and never sew into the seam allowance.</p>` +
+                            (closedBand ? `<p>Leave the dashed seam open for now, so the band can be eased to fit.</p>` : ''),
+                        seams: bandSeams,
+                        dots: bandDots,
+                        labels: bandLabels,
+                        labelKind: 'piece',
+                    });
+                }
+
+                const setSeams = [];
+                const setDots = [];
+                for (let j = 0; j < n; j++) {
+                    if (has(bId(j))) pushSeam(setSeams, A(j - 1), A(j), 'sew', setDots);
+                }
+                if (setSeams.length > 0) {
+                    plan.steps.push({
+                        kind: 'set',
+                        ringNum,
+                        title: `Ring ${ringNum}: set the band onto the middle`,
+                        html: `<p>Pin the band to ${inner}, right sides together, matching every corner dot.</p>` +
+                            `<p>Sew one edge at a time with the band on top. At each corner stop with the needle down in the dot, lift the presser foot, pivot, swing the next edge into line, and carry on. The free seam allowances let the band open out round the corner.</p>` +
+                            (closedBand ? `<p>When you get back to the start, close the band's last seam, dot to dot.</p>` : '') +
+                            `<p>Press the ring flat before moving outward.</p>`,
+                        seams: setSeams,
+                        dots: setDots,
+                        labels: [],
+                        ringDone: true,
+                    });
+                }
+
+                plan.rings.push({ ringNum, method: 'setin', closed: closedBand, units: [] });
+            }
+        }
+
+        const clippedCount = build.metrics ? build.metrics.clippedCount : 0;
+        const cutSize = `${(quiltW + 2 * seamAllowanceIn).toFixed(1)}" × ${(quiltH + 2 * seamAllowanceIn).toFixed(1)}"`;
+        plan.steps.push({
+            kind: 'finish',
+            ringNum: R + 1,
+            title: 'Square up the top',
+            html: (clippedCount > 0
+                ? `<p>The ${clippedCount} pieces along the boundary were cut to the quilt's edge, so the sides should already be straight.</p>`
+                : '') +
+                `<p>Press the whole top and trim it square to ${cutSize} (the finished ${quiltW}" × ${quiltH}" plus a ${sa} seam margin all round)` +
+                (borderWidthIn > 0 ? `, then add the ${borderWidthIn.toFixed(1)}" border.</p>` : '.</p>'),
+            seams: [],
+            dots: [],
+            labels: [],
+            allDone: true,
+        });
+
+        plan.method = setinRings === 0 ? 'pinwheel' : (pinwheelRings === 0 ? 'setin' : 'mixed');
+        plan.clockwise = idxClockwise;
+        return plan;
+    }
+
+    // Quick check for the live UI: 'pinwheel' (straight seams) or 'setin'.
+    function detectSewMethod(seq, mapType) {
+        if (!seq || seq.length < 2) return 'none';
+        const O = seq[0];
+        const I = seq[1];
+        const n = O.length;
+        if (n < 5) return 'none';
+        const mod = i => ((i % n) + n) % n;
+        const A = j => I[mod(mapType === 'bird' ? j : j - 1)];
+        let back = true;
+        let fwd = true;
+        for (let j = 0; j < n; j++) {
+            if (back && !pointsCollinear(O[mod(j + 1)], A(j), A(j - 1))) back = false;
+            if (fwd && !pointsCollinear(O[j], A(j), A(j + 1))) fwd = false;
+        }
+        return (back || fwd) ? 'pinwheel' : 'setin';
+    }
+
+    function generateAssemblyStepSVG(build, fabrics, plan, stepIdx, quiltW, quiltH) {
+        const step = plan.steps[stepIdx];
+        if (!step) return '';
+        const cur = step.ringNum;
+        const doneThrough = step.allDone ? Infinity : (step.ringDone ? cur : cur - 1);
+
+        // Frame the ring being worked on so inner rings stay legible
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        const grow = pts => {
+            for (const p of pts) {
+                if (p.x < minX) minX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y > maxY) maxY = p.y;
+            }
+        };
+        if (!step.allDone) {
+            const focusRing = step.kind === 'center' ? 1 : cur;
+            for (const p of build.pieces) {
+                if (p.ringNum === focusRing || (step.kind === 'center' && p.isCenter)) grow(p.finishedPts);
+            }
+        }
+        if (!Number.isFinite(minX)) {
+            minX = -quiltW * 0.5;
+            maxX = quiltW * 0.5;
+            minY = -quiltH * 0.5;
+            maxY = quiltH * 0.5;
+        }
+        const aspect = 4 / 3;
+        const cxv = (minX + maxX) * 0.5;
+        const cyv = (minY + maxY) * 0.5;
+        let vw = (maxX - minX) * 1.16;
+        let vh = (maxY - minY) * 1.16;
+        const minSpan = Math.min(quiltW, quiltH) * 0.16;
+        vw = Math.max(vw, minSpan);
+        vh = Math.max(vh, minSpan);
+        if (vw / vh < aspect) vw = vh * aspect;
+        else vh = vw / aspect;
+        const vx = cxv - vw * 0.5;
+        const vy = cyv - vh * 0.5;
+        const u = vw;
+        const f = v => v.toFixed(3);
+
+        const parts = [];
+        parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vx)} ${f(vy)} ${f(vw)} ${f(vh)}">`);
+        parts.push(`<rect x="${f(vx)}" y="${f(vy)}" width="${f(vw)}" height="${f(vh)}" fill="#ffffff"/>`);
+
+        const later = [];
+        const done = [];
+        const active = [];
+        for (const p of build.pieces) {
+            if (p.ringNum <= doneThrough) done.push(p);
+            else if (p.ringNum === cur) active.push(p);
+            else later.push(p);
+        }
+        const colorOf = p => escapeXml((fabrics[p.fabricIdx] && fabrics[p.fabricIdx].color) || '#cbd5e1');
+
+        if (later.length > 0) {
+            parts.push(`<g fill="#f8fafc" stroke="#d5dbe5" stroke-width="${f(u * 0.0011)}" stroke-linejoin="round">`);
+            for (const p of later) parts.push(`<polygon points="${ptsToSvgAttr(p.finishedPts)}"/>`);
+            parts.push(`</g>`);
+        }
+        if (done.length > 0) {
+            const op = step.allDone ? 0.9 : 0.42;
+            parts.push(`<g stroke="#475569" stroke-opacity="0.55" stroke-width="${f(u * 0.0012)}" stroke-linejoin="round">`);
+            for (const p of done) parts.push(`<polygon points="${ptsToSvgAttr(p.finishedPts)}" fill="${colorOf(p)}" fill-opacity="${op}"/>`);
+            parts.push(`</g>`);
+        }
+        if (active.length > 0) {
+            parts.push(`<g stroke="#0f172a" stroke-width="${f(u * 0.0016)}" stroke-linejoin="round">`);
+            for (const p of active) parts.push(`<polygon points="${ptsToSvgAttr(p.finishedPts)}" fill="${colorOf(p)}" fill-opacity="0.92"/>`);
+            parts.push(`</g>`);
+        }
+
+        parts.push(`<rect x="${f(-quiltW * 0.5)}" y="${f(-quiltH * 0.5)}" width="${f(quiltW)}" height="${f(quiltH)}" fill="none" stroke="#0f172a" stroke-width="${f(u * (step.allDone ? 0.004 : 0.002))}"/>`);
+
+        // Seams to sew now (solid) and to leave open (dashed)
+        const sewW = u * 0.0062;
+        for (const s of step.seams) {
+            if (s.style === 'open') continue;
+            parts.push(`<line x1="${f(s.a.x)}" y1="${f(s.a.y)}" x2="${f(s.b.x)}" y2="${f(s.b.y)}" stroke="#ffffff" stroke-width="${f(sewW * 1.9)}" stroke-linecap="round"/>`);
+        }
+        for (const s of step.seams) {
+            if (s.style === 'open') {
+                parts.push(`<line x1="${f(s.a.x)}" y1="${f(s.a.y)}" x2="${f(s.b.x)}" y2="${f(s.b.y)}" stroke="#ffffff" stroke-width="${f(sewW * 1.9)}" stroke-linecap="round"/>`);
+                parts.push(`<line x1="${f(s.a.x)}" y1="${f(s.a.y)}" x2="${f(s.b.x)}" y2="${f(s.b.y)}" stroke="#ea580c" stroke-width="${f(sewW)}" stroke-linecap="round" stroke-dasharray="${f(sewW * 0.1)} ${f(sewW * 2.2)}"/>`);
+            } else {
+                parts.push(`<line x1="${f(s.a.x)}" y1="${f(s.a.y)}" x2="${f(s.b.x)}" y2="${f(s.b.y)}" stroke="#4f46e5" stroke-width="${f(sewW)}" stroke-linecap="round"/>`);
+            }
+        }
+
+        // Corner dots (deduplicated)
+        if (step.dots && step.dots.length > 0) {
+            const seen = new Set();
+            const r = u * 0.0058;
+            for (const d of step.dots) {
+                const k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
+                if (seen.has(k)) continue;
+                seen.add(k);
+                parts.push(`<circle cx="${f(d.x)}" cy="${f(d.y)}" r="${f(r)}" fill="#ffffff" stroke="#4f46e5" stroke-width="${f(r * 0.5)}"/>`);
+            }
+        }
+
+        // Labels: sewing order numbers, or piece ids
+        const inView = l => l.x > vx && l.x < vx + vw && l.y > vy && l.y < vy + vh;
+        if (step.labelKind === 'order' && step.labels.length > 0) {
+            let minGap = Infinity;
+            for (let i = 0; i < step.labels.length; i++) {
+                for (let k = i + 1; k < step.labels.length; k++) {
+                    const d = Math.hypot(step.labels[i].x - step.labels[k].x, step.labels[i].y - step.labels[k].y);
+                    if (d < minGap) minGap = d;
+                }
+            }
+            const fs = Math.max(u * 0.009, Math.min(u * 0.024, Number.isFinite(minGap) ? minGap * 0.42 : u * 0.024));
+            for (const l of step.labels) {
+                if (!inView(l)) continue;
+                const rr = fs * (l.text.length > 1 ? 0.98 : 0.86);
+                parts.push(`<circle cx="${f(l.x)}" cy="${f(l.y)}" r="${f(rr)}" fill="#ffffff" stroke="#0f172a" stroke-width="${f(fs * 0.09)}"/>`);
+                parts.push(`<text x="${f(l.x)}" y="${f(l.y + fs * 0.35)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(fs)}" font-weight="700" fill="#0f172a">${escapeXml(l.text)}</text>`);
+            }
+        } else if (step.labels && step.labels.length > 0) {
+            const byId = new Map(build.pieces.map(p => [p.id, p]));
+            for (const l of step.labels) {
+                if (!inView(l)) continue;
+                const pc = l.pieceId ? byId.get(l.pieceId) : null;
+                const room = pc ? Math.sqrt(pc.area) * 0.36 : u * 0.02;
+                const fs = Math.min(u * 0.019, room);
+                if (fs < u * 0.0075) continue;
+                parts.push(`<text x="${f(l.x)}" y="${f(l.y + fs * 0.35)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${f(fs)}" font-weight="700" fill="#0f172a" stroke="#ffffff" stroke-width="${f(fs * 0.26)}" paint-order="stroke" stroke-linejoin="round">${escapeXml(l.text)}</text>`);
+            }
+        }
+
+        parts.push(`</svg>`);
+        return parts.join('\n');
+    }
+
     const api = {
         getIntersection,
         polygonSignedArea,
@@ -1469,6 +2009,10 @@
         packFabricCuttingLayout,
         groupCongruentPieces,
         generateFabricCuttingSVG,
+        clipSegmentToRect,
+        planAssembly,
+        detectSewMethod,
+        generateAssemblyStepSVG,
     };
 
     if (typeof window !== 'undefined') window.QuiltGeo = api;

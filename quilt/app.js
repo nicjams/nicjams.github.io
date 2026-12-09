@@ -192,6 +192,9 @@
     // Guide modal state
     let activeGuideTab = 'cutting';
     let cachedFabricCutSVGs = {};
+    let assemblyPlan = null;
+    let assemblyStepIdx = 0;
+    let assemblyStepSVG = '';
     let currentPresetId = null;
     let galleryBuilt = false;
     let activeGalleryCat = 'all';
@@ -555,6 +558,15 @@
         ringPillLabel.textContent = `${buildResult.actualRings} Rings`;
 
         clearOverridesBtn.hidden = Object.keys(customOverrides).length === 0;
+
+        const sewHint = $('sew-hint');
+        if (sewHint) {
+            const sewMethod = Geo.detectSewMethod(buildResult.seq, cfg.mapType);
+            sewHint.hidden = sewMethod === 'none';
+            sewHint.innerHTML = sewMethod === 'pinwheel'
+                ? 'Sews with <b>straight seams</b> only.'
+                : 'Needs <b>set-in corners</b>. Bird order 1 and the Pentagram rule sew with straight seams.';
+        }
 
         const usedFabs = yardageResult.perFabric.filter(f => f.pieceCount > 0);
         const totalLengthStr = fmtFabricLength(yardageResult.totalPieceYards);
@@ -1083,7 +1095,7 @@
         dragNodeIdx = -1;
     });
 
-    // Global drag & drop fabric photo upload or saved design JSON
+    // Global drag & drop fabric photo upload or saved design file
     ['dragenter', 'dragover'].forEach(evName => {
         document.addEventListener(evName, e => {
             if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
@@ -1098,8 +1110,8 @@
                 e.preventDefault();
                 if (e.dataTransfer && e.dataTransfer.files.length > 0) {
                     const allFiles = Array.from(e.dataTransfer.files);
-                    const jsonFile = allFiles.find(f => f.type === 'application/json' || f.name.toLowerCase().endsWith('.json'));
-                    if (jsonFile) handleDesignFile(jsonFile);
+                    const designFile = allFiles.find(isDesignFile);
+                    if (designFile) handleDesignFile(designFile);
                     const imageFiles = allFiles.filter(f => f.type.startsWith('image/'));
                     if (imageFiles.length > 0) handleFabricFiles(imageFiles);
                 }
@@ -1567,14 +1579,27 @@
         `;
 
         // 2. Assembly Pane
-        const symSentence = m.symmetry.symmetric
-            ? `This pattern has <strong>${m.symmetry.fold}-fold rotational symmetry</strong> — all ${m.symmetry.fold} wedges around each ring are identical, so you can stack and join them in matching sets.`
-            : `Pieces are asymmetric and uniquely numbered from the center outward (<code>R1-1a</code> … <code>R${buildResult.actualRings}-${cfg.n}b</code>).`;
-        const clipStep = m.clippedCount > 0
-            ? `<li><strong>Trim the outer edge:</strong> ${m.clippedCount} outer pieces extend to the ${fmtQuiltBox()} boundary — square the edges flush to the frame${yardageResult.borderWidthIn > 0 ? `, then add the ${fmtDim(yardageResult.borderWidthIn, 1)} border around the ${fmtDim(yardageResult.perimeterIn, 0)} perimeter` : ''}.</li>`
-            : (yardageResult.borderWidthIn > 0
-                ? `<li><strong>Add border:</strong> Attach the ${fmtDim(yardageResult.borderWidthIn, 1)} border around the ${fmtDim(yardageResult.perimeterIn, 0)} perimeter.</li>`
-                : '');
+        assemblyPlan = Geo.planAssembly(buildResult, {
+            mapType: cfg.mapType,
+            quiltW: cfg.quiltW,
+            quiltH: cfg.quiltH,
+            clipToQuilt: cfg.clipToQuilt,
+            borderWidthIn: yardageResult.borderWidthIn,
+            seamAllowanceIn: cfg.seamAllowanceIn,
+        });
+        const stepCount = assemblyPlan.steps.length;
+        assemblyStepIdx = Math.max(0, Math.min(assemblyStepIdx, stepCount - 1));
+
+        let verdict;
+        if (assemblyPlan.method === 'pinwheel') {
+            verdict = `<strong>Straight seams only.</strong> Every seam in this design lies on a line that runs straight through its ring, so each ring goes on like a round of a pinwheel log cabin: pair the triangles into units, then sew the units round the middle one after another. A ring that closes on itself needs one partial seam. Nothing has to be set in, and every seam is sewn right sides together, so all of them end up hidden.`;
+        } else if (assemblyPlan.method === 'setin') {
+            verdict = `<strong>Set-in corners.</strong> With bird order ${cfg.birdK}, six seams meet at every corner and no two of them line up, so this design can't be pieced with straight edge-to-edge seams alone. Sew each ring as a flat band, then set the band onto the middle, pivoting at every corner. The seams are still complete and hidden; they just have to start and stop exactly on the corner dots (the corners of the solid outline in the Cutting Guide). English paper piecing by hand works for this too. For straight seams throughout, switch Map Rule to Pentagram or set Bird Order k to 1.`;
+        } else if (assemblyPlan.method === 'mixed') {
+            verdict = `<strong>Mixed.</strong> Some rings of this design go on with straight seams and others need set-in corners. Each step below says which.`;
+        } else {
+            verdict = `No rings to assemble yet.`;
+        }
 
         const ringMap = new Map();
         for (const p of buildResult.pieces) {
@@ -1602,35 +1627,49 @@
             `;
         }).join('');
 
+        const symNote = m.symmetry.symmetric
+            ? ` This pattern has ${m.symmetry.fold}-fold symmetry, so the ${m.symmetry.fold} units of each ring are identical and can be chain-pieced as a set.`
+            : '';
+
         guidePaneAssembly.innerHTML = `
-            <div class="instr-list" style="margin-bottom:14px">
-                <div class="instr-step">
-                    <h4>1. Cut by Fabric</h4>
-                    <p>Cut all pieces for each color together from the strips shown in <strong>Cutting Guide</strong>, labeling or sorting them by piece ID.</p>
+            <div class="spec-note">${verdict}${symNote}</div>
+            <div class="asm-viewer"${stepCount === 0 ? ' hidden' : ''}>
+                <div class="asm-bar">
+                    <button type="button" class="btn btn-add-alt asm-nav" data-asm-nav="-1">Back</button>
+                    <div class="asm-pos">
+                        <span id="asm-count" class="asm-count"></span>
+                        <input type="range" id="asm-slider" class="range" min="0" max="${Math.max(0, stepCount - 1)}" step="1" value="${assemblyStepIdx}" aria-label="Assembly step">
+                    </div>
+                    <button type="button" class="btn btn-primary asm-nav" data-asm-nav="1">Next</button>
                 </div>
-                <div class="instr-step">
-                    <h4>2. Join Center Outward (C0 → Ring ${buildResult.actualRings})</h4>
-                    <ul>
-                        <li>Start with center piece <code>C0</code>, then join each surrounding ring (<code>Ring 1</code> through <code>Ring ${buildResult.actualRings}</code>) in clockwise order (<code>a</code> + <code>b</code> pairs).</li>
-                        <li>${symSentence}</li>
-                        ${clipStep}
-                    </ul>
+                <div class="asm-stage">
+                    <div id="asm-frame" class="cut-svg-frame asm-frame"></div>
+                    <div class="instr-step asm-text">
+                        <h4 id="asm-title"></h4>
+                        <div id="asm-body"></div>
+                        <div id="asm-legend" class="asm-legend"></div>
+                        <button type="button" class="btn btn-add-alt cut-export-btn" data-asm-export>Export SVG</button>
+                    </div>
                 </div>
             </div>
-            <table class="yardage-table">
-                <thead>
-                    <tr>
-                        <th>Ring</th>
-                        <th>Pieces</th>
-                        <th>IDs</th>
-                        <th>Edge Range</th>
-                        <th>Min Angle</th>
-                        <th>Area</th>
-                    </tr>
-                </thead>
-                <tbody>${ringRows}</tbody>
-            </table>
+            <details class="cut-details asm-rings">
+                <summary>Ring measurements</summary>
+                <table class="yardage-table">
+                    <thead>
+                        <tr>
+                            <th>Ring</th>
+                            <th>Pieces</th>
+                            <th>IDs</th>
+                            <th>Edge Range</th>
+                            <th>Min Angle</th>
+                            <th>Area</th>
+                        </tr>
+                    </thead>
+                    <tbody>${ringRows}</tbody>
+                </table>
+            </details>
         `;
+        renderAssemblyStep();
 
         // 3. Totals Pane
         let totalPackedHeight = 0;
@@ -1687,6 +1726,60 @@
         `;
     }
 
+    function renderAssemblyStep() {
+        if (!assemblyPlan || !buildResult) return;
+        const steps = assemblyPlan.steps;
+        if (steps.length === 0) return;
+        assemblyStepIdx = Math.max(0, Math.min(assemblyStepIdx, steps.length - 1));
+        const step = steps[assemblyStepIdx];
+        const frame = $('asm-frame');
+        if (!frame) return;
+
+        assemblyStepSVG = Geo.generateAssemblyStepSVG(buildResult, fabrics, assemblyPlan, assemblyStepIdx, cfg.quiltW, cfg.quiltH);
+        frame.innerHTML = assemblyStepSVG;
+        $('asm-title').textContent = step.title;
+        $('asm-body').innerHTML = step.html;
+        $('asm-count').textContent = `Step ${assemblyStepIdx + 1} of ${steps.length}`;
+        $('asm-slider').value = assemblyStepIdx;
+
+        const keys = [];
+        if (step.seams.some(sm => sm.style !== 'open')) keys.push('<span class="asm-key"><i class="k-sew"></i>Sew now</span>');
+        if (step.seams.some(sm => sm.style === 'open')) keys.push('<span class="asm-key"><i class="k-open"></i>Leave open</span>');
+        if (step.dots && step.dots.length > 0) keys.push('<span class="asm-key"><i class="k-dot"></i>Corner dot</span>');
+        if (step.labelKind === 'order') keys.push('<span class="asm-key"><i class="k-num">1</i>Sewing order</span>');
+        $('asm-legend').innerHTML = keys.join('');
+
+        guidePaneAssembly.querySelectorAll('[data-asm-nav]').forEach(btn => {
+            const d = parseInt(btn.dataset.asmNav, 10);
+            btn.disabled = d < 0 ? assemblyStepIdx === 0 : assemblyStepIdx === steps.length - 1;
+        });
+    }
+
+    function stepAssembly(delta) {
+        if (!assemblyPlan) return;
+        const next = Math.max(0, Math.min(assemblyPlan.steps.length - 1, assemblyStepIdx + delta));
+        if (next === assemblyStepIdx) return;
+        assemblyStepIdx = next;
+        renderAssemblyStep();
+    }
+
+    guidePaneAssembly.addEventListener('click', e => {
+        const nav = e.target.closest('[data-asm-nav]');
+        if (nav) {
+            stepAssembly(parseInt(nav.dataset.asmNav, 10));
+            return;
+        }
+        if (e.target.closest('[data-asm-export]') && assemblyStepSVG) {
+            downloadTextFile(`pentagram-quilt-assembly-step-${assemblyStepIdx + 1}.svg`, assemblyStepSVG, 'image/svg+xml');
+        }
+    });
+    guidePaneAssembly.addEventListener('input', e => {
+        if (e.target && e.target.id === 'asm-slider') {
+            assemblyStepIdx = parseInt(e.target.value, 10) || 0;
+            renderAssemblyStep();
+        }
+    });
+
     function openGuideModal(tabName) {
         if (tabName) activeGuideTab = tabName;
         renderGuideContents();
@@ -1731,8 +1824,13 @@
     });
 
     // ─── Save & Load Design File ─────────────────────────────
-    function saveDesign() {
-        const payload = {
+    const DESIGN_SITE_URL = 'https://nicjams.github.io/quilt/';
+    const DESIGN_HASH_KEY = '#design=';
+    // Longest link the saved file will try to open; past this it asks to be dropped onto the page instead.
+    const DESIGN_LINK_MAX = 900000;
+
+    function buildDesignPayload() {
+        return {
             version: 1,
             app: 'pentagram-quilt',
             cfg: {
@@ -1760,8 +1858,67 @@
                 : { id: f.id, type: 'solid', color: f.color }),
             customOverrides: { ...customOverrides },
         };
-        const json = JSON.stringify(payload, null, 2);
-        downloadTextFile(`pentagram-quilt-${cfg.quiltW}x${cfg.quiltH}.json`, json, 'application/json');
+    }
+
+    // Design <-> URL-safe text (base64url of ASCII-only JSON)
+    function encodeDesign(obj) {
+        const json = JSON.stringify(obj).replace(/[\u0080-￿]/g,
+            ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+        return btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeDesign(text) {
+        const clean = String(text || '').trim();
+        if (!/^[A-Za-z0-9_-]+$/.test(clean)) throw new Error('Unrecognized design data.');
+        const b64 = clean.replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+    }
+
+    // The saved file is a tiny web page: opening it sends the browser to the
+    // designer with the whole design carried in the link's #fragment, which
+    // stays in the browser and is never sent to a server.
+    function buildDesignLinkFile(encoded) {
+        const title = `Pentagram Quilt design (${cfg.quiltW}" × ${cfg.quiltH}")`
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f1ea; color: #1f2430; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 30rem; padding: 2rem; text-align: center; }
+h1 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+a { color: #4f46e5; }
+</style>
+</head>
+<body>
+<main>
+<h1>${title}</h1>
+<p id="msg">Opening your design…</p>
+<p><a id="open" href="${DESIGN_SITE_URL}">Open Pentagram Quilt</a></p>
+<noscript><p>Open Pentagram Quilt, then drag this file onto the page.</p></noscript>
+</main>
+<script>
+var SITE = "${DESIGN_SITE_URL}";
+var DESIGN = "${encoded}";
+var url = SITE + "${DESIGN_HASH_KEY}" + DESIGN;
+if (url.length <= ${DESIGN_LINK_MAX}) {
+    document.getElementById("open").href = url;
+    location.replace(url);
+} else {
+    document.getElementById("msg").textContent = "This design holds too many fabric photos to open from a link. Open Pentagram Quilt, then drag this file onto the page.";
+}
+</script>
+</body>
+</html>
+`;
+    }
+
+    function saveDesign() {
+        const html = buildDesignLinkFile(encodeDesign(buildDesignPayload()));
+        downloadTextFile(`pentagram-quilt-${cfg.quiltW}x${cfg.quiltH}.html`, html, 'text/html');
     }
 
     function loadDesignFromObject(data) {
@@ -1809,13 +1966,21 @@
                 color,
             }));
 
+        // Designs can arrive from a link, so nothing in them is trusted: colors
+        // and images end up inside markup and must match a strict shape.
+        const safeColor = v => (typeof v === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v)) ? v : '#64748b';
+        const safeImage = v => (typeof v === 'string' && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(v)) ? v : null;
+        const safeId = v => (typeof v === 'string' ? v.replace(/[^\w.-]/g, '').slice(0, 80) : '');
+
         fabrics = savedFabs.map((item, idx) => {
-            const color = typeof item.color === 'string' ? item.color : '#64748b';
+            const src = item && typeof item === 'object' ? item : {};
+            const color = safeColor(src.color);
+            const dataUrl = src.type === 'image' ? safeImage(src.dataUrl) : null;
             const fab = {
-                id: item.id || `fab-${Date.now()}-${idx}`,
-                type: item.type === 'image' && item.dataUrl ? 'image' : 'solid',
+                id: safeId(src.id) || `fab-${Date.now()}-${idx}`,
+                type: dataUrl ? 'image' : 'solid',
                 color,
-                dataUrl: item.type === 'image' && item.dataUrl ? item.dataUrl : null,
+                dataUrl,
                 tileCanvas: null,
                 pattern: null,
             };
@@ -1862,19 +2027,65 @@
         rebuildQuilt();
     }
 
+    function parseDesignText(text) {
+        const raw = String(text || '').trim();
+        if (raw.startsWith('{')) return JSON.parse(raw); // older .json saves
+        const m = raw.match(/\bDESIGN\s*=\s*"([A-Za-z0-9_-]+)"/);
+        if (!m) throw new Error('No quilt design found in this file.');
+        return decodeDesign(m[1]);
+    }
+
+    function isDesignFile(file) {
+        if (!file) return false;
+        const name = (file.name || '').toLowerCase();
+        return file.type === 'application/json' || file.type === 'text/html' ||
+            name.endsWith('.json') || name.endsWith('.html') || name.endsWith('.htm');
+    }
+
     function handleDesignFile(file) {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = ev => {
             try {
-                const parsed = JSON.parse(String(ev.target.result || ''));
-                loadDesignFromObject(parsed);
+                loadDesignFromObject(parseDesignText(ev.target.result));
             } catch (err) {
-                alert('Could not load design file: ' + (err && err.message ? err.message : 'invalid JSON'));
+                alert('Could not load design file: ' + (err && err.message ? err.message : 'invalid file'));
             }
         };
         reader.readAsText(file);
     }
+
+    // A design carried in the page link: …/quilt/#design=<data>
+    function readDesignFromHash() {
+        const hash = window.location.hash || '';
+        if (!hash.startsWith(DESIGN_HASH_KEY)) return null;
+        let design = null;
+        try {
+            design = decodeDesign(hash.slice(DESIGN_HASH_KEY.length));
+        } catch (err) {
+            alert('Could not read the design in this link: ' + (err && err.message ? err.message : 'invalid data'));
+        }
+        // Drop the data from the address bar either way; the design is in memory now.
+        try {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (_) {
+            /* history unavailable */
+        }
+        return design;
+    }
+
+    function loadDesignFromLink(design) {
+        if (!design) return false;
+        try {
+            loadDesignFromObject(design);
+            return true;
+        } catch (err) {
+            alert('Could not load the design in this link: ' + (err && err.message ? err.message : 'invalid design'));
+            return false;
+        }
+    }
+
+    window.addEventListener('hashchange', () => loadDesignFromLink(readDesignFromHash()));
 
     saveDesignBtn.addEventListener('click', saveDesign);
     saveHdrBtn.addEventListener('click', saveDesign);
@@ -2255,6 +2466,12 @@
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
 
+        if (guideModal && !guideModal.hidden && activeGuideTab === 'assembly' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+            e.preventDefault();
+            stepAssembly(e.key === 'ArrowRight' ? 1 : -1);
+            return;
+        }
+
         if (e.key === 'g' || e.key === 'G') openGallery();
         else if (e.key === 'p' || e.key === 'P') openGuideModal('cutting');
         else if (e.key === 'l' || e.key === 'L') labelsPill.click();
@@ -2329,9 +2546,13 @@
     }
 
     buildPaletteGridUI();
-    restoreSavedUploads();
+    // A design opened from a link brings its own fabrics; the fabric photos
+    // remembered on this device load asynchronously and would shift its colors.
+    const linkedDesign = readDesignFromHash();
+    if (!linkedDesign) restoreSavedUploads();
     loadPreset(GALLERY_PRESETS[2], { closeModal: false });
     resize();
+    loadDesignFromLink(linkedDesign);
 
     if (welcomeModal && !hasSeenWelcome()) {
         welcomeAsk.hidden = false;

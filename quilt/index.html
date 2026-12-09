@@ -80,7 +80,7 @@
                 </svg>
             </button>
             <button type="button" id="save-hdr-btn" class="collapse-btn"
-                title="Save design" aria-label="Save design">
+                title="Save design (a file that reopens it here)" aria-label="Save design">
                 <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
                     <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />
                 </svg>
@@ -130,6 +130,7 @@
                             <option value="pentagram">Pentagram (0, s, 1, s+1)</option>
                             <option value="bird" selected>Bird Map Δₖ (0, k+1, k, 2k+1)</option>
                         </select>
+                        <p id="sew-hint" class="label-hint" hidden></p>
                     </div>
 
                     <div class="range-row">
@@ -332,7 +333,7 @@
                         <button type="button" id="save-design-btn" class="btn btn-add-alt">Save</button>
                         <button type="button" id="load-design-btn" class="btn btn-add-alt">Load</button>
                     </div>
-                    <input type="file" id="load-design-input" accept=".json,application/json" hidden>
+                    <input type="file" id="load-design-input" accept=".html,.htm,.json,text/html,application/json" hidden>
                     <div class="control-row">
                         <button type="button" id="download-svg-btn" class="btn btn-add-alt">Export SVG</button>
                         <button type="button" id="export-png-btn" class="btn btn-add-alt">Export PNG</button>
