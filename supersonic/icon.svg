@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Supersonic rocket">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff7a1"/><stop offset=".35" stop-color="#ffdf35"/><stop offset=".78" stop-color="#ffb50d"/><stop offset="1" stop-color="#ed7806"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".35" y2="1">
+      <stop stop-color="#69ebff"/><stop offset="1" stop-color="#0874aa"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="29" fill="#101723"/>
+  <g fill="none" stroke="#c7dbe6" stroke-width="5" stroke-linecap="round">
+    <path d="M31 44q-1-9 8-13M21 47Q17 29 35 21M11 48Q6 22 31 11"/>
+  </g>
+  <g transform="translate(65 65) rotate(-44)" stroke="#101723" stroke-linejoin="round" stroke-width="3.4">
+    <path d="M-42-10Q-63-13-77 0Q-63 13-42 10Z" fill="#ff6923"/>
+    <path d="M-43-6Q-55-6-66 0Q-55 6-43 6Z" fill="#fff47b" stroke="none"/>
+    <path d="M-33-11L-46-14V14L-33 11Z" fill="#b0c9db"/>
+    <path d="M-33-6L-46-34Q-20-35-10-16V16Q-20 35-46 34L-33 6Z" fill="#f8572d"/>
+    <path d="M-37-14Q18-40 61 0Q18 40-37 14Z" fill="url(#gold)"/>
+    <path d="M31-17Q48-12 61 0Q48 12 31 17Q39 0 31-17Z" fill="#ff6530"/>
+    <path d="M-30-11Q-4-22 23-16" stroke="#fff8ad" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <g fill="url(#glass)">
+      <circle cx="16" r="10.8"/><circle cx="-9" r="8.5"/>
+    </g>
+    <path d="M11-2q1-3 5-3M-13-1q1-3 4-3" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-22 0Q-30-7-51 0Q-30 7-22 0Z" fill="#ff6c30" stroke-width="2.5"/>
+  </g>
+</svg>
