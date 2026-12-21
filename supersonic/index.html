@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" href="./icon.svg?v=4" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest?v=4">
-  <link rel="stylesheet" href="./styles.css?v=2">
+  <link rel="stylesheet" href="./styles.css?v=5">
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -24,7 +24,7 @@
         <img src="./icon.svg?v=4" alt="" width="44" height="44">
         <div>
           <h1>Supersonic</h1>
-          <p class="muted">AbletonHD Audio Stream</p>
+          <p class="muted">Your live music library</p>
         </div>
       </div>
       <form id="login-form" class="stack">
@@ -68,7 +68,7 @@
         <input
           id="search-input"
           type="search"
-          placeholder="Search songs, artists, albums... (/)"
+          placeholder="Search music"
           autocomplete="off"
         >
       </div>
@@ -124,7 +124,7 @@
           <div class="view-controls" id="view-controls">
             <label for="sort-select" class="visually-hidden">Sort songs</label>
             <select id="sort-select" aria-label="Sort songs">
-              <option value="recent:desc">Recently Added (album order)</option>
+              <option value="recent:desc">Recently Added</option>
               <option value="title:asc">Title (A-Z)</option>
               <option value="artist:asc">Artist (A-Z)</option>
               <option value="album:asc">Album (A-Z)</option>
@@ -416,7 +416,7 @@
       </div>
       <div class="settings-stats" id="settings-stats"></div>
       <div class="modal-footer spread">
-        <button type="button" class="btn secondary" id="settings-rescan">Rescan AbletonHD</button>
+        <button type="button" class="btn secondary" id="settings-rescan">Rescan library</button>
         <button type="button" class="btn danger" id="settings-logout">Lock / Sign Out</button>
       </div>
     </div>
@@ -425,7 +425,11 @@
   <!-- Live region for non-blocking status toasts -->
   <div id="toast-region" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <dialog class="modal" id="song-actions" aria-labelledby="song-actions-title">
+    <div class="modal-header"><h2 id="song-actions-title"></h2><button type="button" class="btn ghost" id="dismiss-actions">Close</button></div>
+    <div id="song-options"></div>
+  </dialog>
   <audio id="audio-el" preload="metadata"></audio>
-  <script src="./app.js?v=2" type="module"></script>
+  <script src="./app.js?v=5" type="module"></script>
 </body>
 </html>
