@@ -1094,3 +1094,9 @@ dialog::backdrop {
  .toast {bottom:calc(10rem + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:360px){#player-thumb,.brand-link {display:none}.view-controls select {flex-basis:100%}}
+.venue-line {display:block;margin-top:.28rem;color:var(--text);font-weight:550}
+.card-venue {font-size:.83rem;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.show-videos {display:flex;gap:.55rem;flex-wrap:wrap;margin:.25rem 0 .8rem}
+.show-videos .btn {display:inline-flex;align-items:center;gap:.25rem;text-decoration:none;min-height:44px;padding-inline:.6rem}
+.show-videos svg {color:var(--accent)}
+@media(max-width:360px){.show-videos .btn{font-size:.78rem;padding-inline:.35rem}}

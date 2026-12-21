@@ -296,7 +296,29 @@ function updateNavActive() {
   }
 }
 
+function venueLine(show) {
+  return [show.venue,[show.city,show.region].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+}
+function videoLinks(show){
+  const links=el('div','show-videos');
+  let videos=[];
+  try{videos=JSON.parse(show.videos_json || '[]')}catch{}
+  for(const [idx,url] of videos.entries()){
+    if(!/^https:\/\/www\.youtube\.com\/watch\?v=[a-zA-Z0-9_-]{11}$/.test(url))continue;
+    const a=el('a','btn secondary small','YouTube · Part '+(idx+1));
+    a.prepend(createSvgIcon('M8 5v14l11-7z'));
+    a.href=url;a.target='_blank';a.rel='noreferrer noopener';
+    links.appendChild(a);
+  }
+  return links;
+}
 async function navigate(view, param = null) {
+  const url=new URL(location.href);
+  url.searchParams.delete('track');
+  url.searchParams.delete('t');
+  if(view==='album')url.searchParams.set('album',param);
+  else url.searchParams.delete('album');
+  history.replaceState(null,'',url);
   window.scrollTo(0,0);
   state.view = view;
   state.viewParam = param;
@@ -352,7 +374,7 @@ async function renderCurrentView() {
       ? albums.filter(
           (a) =>
             a.name.toLowerCase().includes(state.search.toLowerCase()) ||
-            a.artist.toLowerCase().includes(state.search.toLowerCase()),
+            [a.artist,venueLine(a),a.show_date].join(' ').toLowerCase().includes(state.search.toLowerCase()),
         )
       : albums;
     titleEl.textContent = 'Albums';
@@ -373,6 +395,11 @@ async function renderCurrentView() {
       ? `${tracks[0].artist} • ${tracks.length} track${tracks.length === 1 ? '' : 's'}`
       : '0 tracks';
     renderTrackList(bodyEl, tracks);
+    if(tracks[0]?.venue){
+      subEl.appendChild(el('span','venue-line',venueLine(tracks[0])));
+      const links=videoLinks(tracks[0]);
+      if(links.childElementCount)bodyEl.prepend(links);
+    }
     return;
   }
 
@@ -444,7 +471,7 @@ function renderTrackList(container, tracks, opts = {}) {
       const section=tracks.slice(idx,end);
       const head=el('li','show-heading');
       const name=el('h2','',track.set_label);
-      if(!show && prev?.album!==track.album) head.appendChild(el('div','show-name',track.artist+' · '+track.album));
+      if(!show && prev?.album!==track.album) head.appendChild(el('div','show-name',[track.artist,track.album,track.venue].filter(Boolean).join(' · ')));
       head.append(name, el('span','section-time',formatTime(section.reduce((sum,t)=>sum+t.duration,0))));
       const play=el('button','set-play','▶  Play');
       play.type='button';
@@ -568,6 +595,7 @@ function renderAlbumGrid(container, albums) {
     card.appendChild(
       el('span', 'muted small', `${album.artist} • ${album.trackCount} track${album.trackCount === 1 ? '' : 's'}`),
     );
+    if(album.venue)card.appendChild(el('span','card-venue',venueLine(album)));
     card.addEventListener('click', () => navigate('album', album.name));
     grid.appendChild(card);
   }
@@ -816,6 +844,11 @@ function updatePlayerUI(track, preparing = false) {
   if (track) {
     npTitle.textContent = track.title;
     npSub.textContent = `${track.artist} • ${track.album}${track.year ? ` (${track.year})` : ''}`;
+    if(track.venue)npSub.appendChild(el('span','venue-line',venueLine(track)));
+    document.querySelector('#np-info-videos')?.remove();
+    const links=videoLinks(track);
+    links.id='np-info-videos';
+    if(links.childElementCount)npTech.after(links);
     npTech.textContent = `${track.codec?.toUpperCase() || 'AUDIO'} • ${Math.round((track.sample_rate || 0) / 1000)} kHz • ${formatBytes(track.size)}`;
     npArt.textContent = '';
     const bigArt = createArtNode(track.id, track.has_art, track.title, 'np-art');
@@ -1058,6 +1091,10 @@ async function handleDeepLink() {
   const params = new URLSearchParams(location.search);
   const trackId = params.get('track');
   const tSec = Number.parseFloat(params.get('t') || '0');
+  if(!trackId && params.get('album')){
+    await navigate('album',params.get('album'));
+    return;
+  }
   if (!trackId) return;
   try {
     const { track } = await api(`/api/tracks/${encodeURIComponent(trackId)}`);
