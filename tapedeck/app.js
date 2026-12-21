@@ -1053,11 +1053,13 @@ function bindEvents() {
     e.preventDefault();
     const errEl = document.getElementById('passcode-error');
     const input = document.getElementById('passcode-input');
+    const submitBtn = document.getElementById('login-submit');
     errEl.hidden = true;
+    submitBtn.disabled = true;
     try {
       const loginRes = await api('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ passcode: input.value }),
+        body: JSON.stringify({ passcode: input.value.trim() }),
       });
       if (loginRes.token) setAuthToken(loginRes.token);
       input.value = '';
@@ -1065,6 +1067,8 @@ function bindEvents() {
     } catch (err) {
       errEl.textContent = err.message;
       errEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 
