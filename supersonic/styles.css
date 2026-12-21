@@ -1100,3 +1100,11 @@ dialog::backdrop {
 .show-videos .btn {display:inline-flex;align-items:center;gap:.25rem;text-decoration:none;min-height:44px;padding-inline:.6rem}
 .show-videos svg {color:var(--accent)}
 @media(max-width:360px){.show-videos .btn{font-size:.78rem;padding-inline:.35rem}}
+.login-modes {display:grid;grid-template-columns:1fr 1.35fr;background:var(--surface-2);border-radius:.75rem;padding:.25rem;gap:.25rem}
+.login-modes .btn {background:none;border:none;min-height:44px;font-size:.93rem;padding-inline:.35rem}
+.login-modes .btn[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px #0002}
+.auth-card input {font-size:16px}
+.auth-card .hint {font-size:.84rem;line-height:1.35}
+.auth-card #login-submit {min-height:48px}
+.auth-card [data-mode=manager] {min-height:44px;color:var(--muted)}
+.auth-gate {padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom))}

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" href="./icon.svg?v=4" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest?v=4">
-  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./styles.css?v=7">
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -27,26 +27,25 @@
           <p class="muted">Your live music library</p>
         </div>
       </div>
+      <div class="login-modes" role="group" aria-label="Account access">
+        <button type="button" class="btn small" aria-pressed="true" data-mode="login">Sign in</button>
+        <button type="button" class="btn small" aria-pressed="false" data-mode="register">Create account</button>
+      </div>
       <form id="login-form" class="stack">
+        <div class="field" id="username-field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <span class="hint" id="username-help" hidden>3–32 characters. Start with a letter or number. Dots, hyphens and underscores are fine.</span>
+        </div>
         <div class="field">
-          <label for="passcode-input">Shared Passcode</label>
-          <span id="passcode-hint" class="hint">Enter the passcode shared with this link.</span>
-          <input
-            id="passcode-input"
-            name="passcode"
-            type="password"
-            autocomplete="current-password"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck="false"
-            aria-describedby="passcode-hint passcode-error"
-            required
-            autofocus
-          >
+          <label for="passcode-input" id="password-label">Password</label>
+          <input id="passcode-input" name="password" type="password" required maxlength="256" autocomplete="current-password" aria-describedby="passcode-hint passcode-error">
+          <span id="passcode-hint" class="hint" hidden>Use at least 15 characters. A phrase of several words works well.</span>
         </div>
         <p id="passcode-error" class="error-text" role="alert" hidden></p>
-        <button type="submit" class="btn primary full" id="login-submit">Unlock Library</button>
+        <button type="submit" class="btn primary full" id="login-submit">Sign in</button>
       </form>
+      <button type="button" class="btn ghost small full" data-mode="manager">Use existing library passcode</button>
     </div>
   </main>
 
@@ -414,10 +413,10 @@
           <option value="light">Light</option>
         </select>
       </div>
-      <div class="settings-stats" id="settings-stats"></div>
+      <strong id="account-name"></strong><div class="settings-stats" id="settings-stats"></div>
       <div class="modal-footer spread">
         <button type="button" class="btn secondary" id="settings-rescan">Rescan library</button>
-        <button type="button" class="btn danger" id="settings-logout">Lock / Sign Out</button>
+        <button type="button" class="btn danger" id="settings-logout">Sign out</button>
       </div>
     </div>
   </dialog>
@@ -430,6 +429,6 @@
     <div id="song-options"></div>
   </dialog>
   <audio id="audio-el" preload="metadata"></audio>
-  <script src="./app.js?v=6" type="module"></script>
+  <script src="./app.js?v=7" type="module"></script>
 </body>
 </html>

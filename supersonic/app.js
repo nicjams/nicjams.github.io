@@ -5,7 +5,22 @@ const REMOTE_API_ORIGIN = 'https://mac-mini.tailbceabc.ts.net';
 const API_BASE = location.hostname.endsWith('.github.io') ? REMOTE_API_ORIGIN : '';
 const IS_CROSS_ORIGIN = API_BASE !== '';
 
+let profile = null;
 let authToken = null;
+function setProfile(user) {
+  profile=user;
+  const manager=!!profile?.manager;
+  for(const id of ['btn-scan','settings-rescan','np-btn-edit','np-btn-download'])
+    document.getElementById(id).hidden=!manager;
+  for(const id of ['settings-quality','np-quality']){
+    for(const opt of document.getElementById(id).options)
+      opt.disabled=!manager && !['192k','320k'].includes(opt.value);
+  }
+  if(!manager && !['192k','320k'].includes(state.quality))state.quality='192k';
+  document.getElementById('account-name').textContent='Signed in as '+(user?.username||'listener');
+}
+function positionKey(id){return POS_KEY_PREFIX+(profile?.id?profile.id+'_':'')+id}
+
 try {
   authToken = localStorage.getItem(TOKEN_KEY);
 } catch {
@@ -26,7 +41,7 @@ function mediaUrl(relPath) {
   const base = `${API_BASE}${relPath}`;
   if (!IS_CROSS_ORIGIN || !authToken) return base;
   const sep = base.includes('?') ? '&' : '?';
-  return `${base}${sep}token=${encodeURIComponent(authToken)}`;
+  return `${base}${sep}token=${encodeURIComponent(profile?.mediaToken||authToken)}`;
 }
 
 const state = {
@@ -176,7 +191,7 @@ async function api(url, opts = {}) {
     credentials: IS_CROSS_ORIGIN ? 'omit' : 'same-origin',
     headers,
   });
-  if (res.status === 401 && url !== '/api/auth/login') {
+  if (res.status === 401 && !url.startsWith('/api/auth/')) {
     setAuthToken(null);
     showAuthGate();
     throw new Error('Authentication required');
@@ -240,6 +255,7 @@ let isSeeking = false;
 let scrobbledTrackId = null;
 
 function showAuthGate() {
+  if(state.authenticated){audioEl.pause();location.reload();return}
   state.authenticated = false;
   document.getElementById('auth-gate').hidden = false;
   document.getElementById('app-shell').hidden = true;
@@ -760,7 +776,7 @@ async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
   let resumeSec = startSec;
   if (resumeSec === null && track.duration > 600) {
     try {
-      const saved = Number.parseFloat(localStorage.getItem(POS_KEY_PREFIX + track.id) || '0');
+      const saved = Number.parseFloat(localStorage.getItem(positionKey(track.id)) || '0');
       if (Number.isFinite(saved) && saved > 5 && saved < track.duration - 10) {
         resumeSec = saved;
       }
@@ -1123,7 +1139,28 @@ async function bootApp() {
 }
 
 function bindEvents() {
-  // Login
+  let mode='login';
+  const username=document.getElementById('username');
+  const password=document.getElementById('passcode-input');
+  for(const btn of document.querySelectorAll('[data-mode]')){
+    btn.onclick=()=>{
+      mode=btn.dataset.mode;
+      const register=mode==='register';
+      const manager=mode==='manager';
+      username.disabled=manager;
+      document.getElementById('username-field').hidden=manager;
+      document.getElementById('username-help').hidden=!register;
+      document.getElementById('passcode-hint').hidden=!register;
+      document.getElementById('passcode-error').hidden=true;
+      document.getElementById('password-label').textContent=manager?'Library passcode':'Password';
+      password.value='';
+      password.minLength=register?15:1;
+      password.autocomplete=register?'new-password':'current-password';
+      document.getElementById('login-submit').textContent=manager?'Open library':register?'Create account and listen':'Sign in';
+      for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b===btn));
+      (manager?password:username).focus();
+    };
+  }
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = document.getElementById('passcode-error');
@@ -1132,10 +1169,11 @@ function bindEvents() {
     errEl.hidden = true;
     submitBtn.disabled = true;
     try {
-      const loginRes = await api('/api/auth/login', {
+      const loginRes = await api(mode==='register'?'/api/auth/register':'/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ passcode: input.value.trim() }),
+        body: JSON.stringify(mode==='manager'?{passcode:input.value.trim()}:{username:username.value.trim(),password:input.value}),
       });
+      setProfile(loginRes.user);
       if (loginRes.token) setAuthToken(loginRes.token);
       input.value = '';
       await bootApp();
@@ -1282,7 +1320,7 @@ function bindEvents() {
   audioEl.addEventListener('ended', () => {
     if (state.currentTrack) {
       try {
-        localStorage.removeItem(POS_KEY_PREFIX + state.currentTrack.id);
+        localStorage.removeItem(positionKey(state.currentTrack.id));
       } catch {}
     }
     playNext();
@@ -1300,7 +1338,7 @@ function bindEvents() {
 
     if (state.currentTrack && state.currentTrack.duration > 600 && Math.floor(cur) % 5 === 0) {
       try {
-        localStorage.setItem(POS_KEY_PREFIX + state.currentTrack.id, String(Math.floor(cur)));
+        localStorage.setItem(positionKey(state.currentTrack.id), String(Math.floor(cur)));
       } catch {}
     }
 
@@ -1451,7 +1489,7 @@ function bindEvents() {
     setAuthToken(null);
     document.getElementById('settings-dialog').close();
     audioEl.pause();
-    showAuthGate();
+    location.reload();
   });
 
   // Keyboard shortcuts
@@ -1488,6 +1526,7 @@ async function init() {
   try {
     const auth = await api('/api/auth/status');
     if (auth.authenticated) {
+      setProfile(auth.user);
       await bootApp();
     } else {
       showAuthGate();
