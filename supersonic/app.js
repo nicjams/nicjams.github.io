@@ -9,15 +9,20 @@ let profile = null;
 let authToken = null;
 function setProfile(user) {
   profile=user;
+  const guest=!!user?.guest;
+  document.body.classList.toggle('guest',guest);
+  document.getElementById('guest-login').hidden=!guest;
+  document.getElementById('settings-logout').hidden=guest;
+  if(guest)state.quality='192k';
   const manager=!!profile?.manager;
   for(const id of ['btn-scan','settings-rescan','np-btn-edit','np-btn-download'])
     document.getElementById(id).hidden=!manager;
   for(const id of ['settings-quality','np-quality']){
     for(const opt of document.getElementById(id).options)
-      opt.disabled=!manager && !['192k','320k'].includes(opt.value);
+      opt.disabled=guest?opt.value!=='192k':!manager && !['192k','320k'].includes(opt.value);
   }
   if(!manager && !['192k','320k'].includes(state.quality))state.quality='192k';
-  document.getElementById('account-name').textContent='Signed in as '+(user?.username||'listener');
+  document.getElementById('account-name').textContent=guest?'Listening as a guest':'Signed in as '+(user?.username||'listener');
 }
 function positionKey(id){return POS_KEY_PREFIX+(profile?.id?profile.id+'_':'')+id}
 
@@ -255,7 +260,7 @@ let isSeeking = false;
 let scrobbledTrackId = null;
 
 function showAuthGate() {
-  if(state.authenticated){audioEl.pause();location.reload();return}
+  if(state.authenticated && !profile?.guest){audioEl.pause();location.reload();return}
   state.authenticated = false;
   document.getElementById('auth-gate').hidden = false;
   document.getElementById('app-shell').hidden = true;
@@ -312,6 +317,9 @@ function updateNavActive() {
   }
 }
 
+function displayDate(value){
+  return String(value||'').replace(/\b(\d{4})[-/](\d{2})[-/](\d{2})\b/g,(_,y,m,d)=>Number(m)+'/'+Number(d)+'/'+y.slice(-2));
+}
 function venueLine(show) {
   return [show.venue,[show.city,show.region].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 }
@@ -390,12 +398,20 @@ async function renderCurrentView() {
       ? albums.filter(
           (a) =>
             a.name.toLowerCase().includes(state.search.toLowerCase()) ||
-            [a.artist,venueLine(a),a.show_date].join(' ').toLowerCase().includes(state.search.toLowerCase()),
+            [a.artist,venueLine(a),a.show_date,displayDate(a.name)].join(' ').toLowerCase().includes(state.search.toLowerCase()),
         )
       : albums;
-    titleEl.textContent = 'Albums';
+    titleEl.textContent = profile?.guest?'Bobby’s Shorts':'Albums';
     subEl.textContent = `${filtered.length} album${filtered.length === 1 ? '' : 's'}`;
     renderAlbumGrid(bodyEl, filtered);
+    if(profile?.guest){
+      subEl.textContent='Live in Santa Cruz, CA';
+      const footer=el('div','guest-join');
+      footer.appendChild(el('span','muted small',registrationFull?'Already a listener?':'Listen to the full library'));
+      const join=el('button','btn secondary small',registrationFull?'Sign in':'Create account');
+      join.onclick=()=>openLogin(registrationFull?'login':'register');
+      footer.appendChild(join);bodyEl.appendChild(footer);
+    }
     return;
   }
 
@@ -406,7 +422,7 @@ async function renderCurrentView() {
     const qs = new URLSearchParams({ album: state.viewParam || '', sort: 'album', order: 'asc' });
     const { tracks } = await api(`/api/tracks?${qs.toString()}`);
     state.tracks = tracks;
-    titleEl.textContent = state.viewParam || 'Album';
+    titleEl.textContent = displayDate(state.viewParam) || 'Album';
     subEl.textContent = tracks[0]
       ? `${tracks[0].artist} • ${tracks.length} track${tracks.length === 1 ? '' : 's'}`
       : '0 tracks';
@@ -487,7 +503,7 @@ function renderTrackList(container, tracks, opts = {}) {
       const section=tracks.slice(idx,end);
       const head=el('li','show-heading');
       const name=el('h2','',track.set_label);
-      if(!show && prev?.album!==track.album) head.appendChild(el('div','show-name',[track.artist,track.album,track.venue].filter(Boolean).join(' · ')));
+      if(!show && prev?.album!==track.album) head.appendChild(el('div','show-name',[track.artist,displayDate(track.album),track.venue].filter(Boolean).join(' · ')));
       head.append(name, el('span','section-time',formatTime(section.reduce((sum,t)=>sum+t.duration,0))));
       const play=el('button','set-play','▶  Play');
       play.type='button';
@@ -516,7 +532,7 @@ function renderTrackList(container, tracks, opts = {}) {
       el(
         'span',
         'track-row-sub',
-        `${track.artist} • ${track.album}${track.codec ? ` • ${track.codec.toUpperCase()}` : ''}`,
+        `${track.artist} • ${displayDate(track.album)}${track.codec ? ` • ${track.codec.toUpperCase()}` : ''}`,
       ),
     );
     playBtn.appendChild(meta);
@@ -582,6 +598,7 @@ function renderTrackList(container, tracks, opts = {}) {
       const list=document.getElementById('song-options');
       list.replaceChildren();
       for(const [i,btn] of Array.from(actions.children).entries()){
+        if(profile?.guest && [0,2,4].includes(i))continue;
         const choice=el('button','btn secondary',[track.starred?'Remove favorite':'Favorite','Add to queue','Add to playlist','Track details','Remove from playlist'][i]);
         choice.onclick=()=>{dialog.close();btn.click()};
         list.append(choice);
@@ -606,12 +623,17 @@ function renderAlbumGrid(container, albums) {
   for (const album of albums) {
     const card = el('button', 'media-card');
     card.type = 'button';
-    card.appendChild(createArtNode(album.artTrackId, Boolean(album.artTrackId), album.name, 'card-cover'));
-    card.appendChild(el('span', 'card-title', album.name));
+    if(album.show_date && !album.artTrackId){
+
+      const tile=el('span','card-cover date-tile');
+      tile.append(el('span','',album.artist),el('strong','',displayDate(album.show_date)));
+      card.appendChild(tile);
+    }else card.appendChild(createArtNode(album.artTrackId, Boolean(album.artTrackId), album.name, 'card-cover'));
+    card.appendChild(el('span','card-title',profile?.guest?album.venue:displayDate(album.name)));
     card.appendChild(
-      el('span', 'muted small', `${album.artist} • ${album.trackCount} track${album.trackCount === 1 ? '' : 's'}`),
+      el('span', 'muted small', `${profile?.guest?formatTime(album.totalDuration):album.artist} • ${album.trackCount} track${album.trackCount === 1 ? '' : 's'}`),
     );
-    if(album.venue)card.appendChild(el('span','card-venue',venueLine(album)));
+    if(album.venue&&!profile?.guest)card.appendChild(el('span','card-venue',venueLine(album)));
     card.addEventListener('click', () => navigate('album', album.name));
     grid.appendChild(card);
   }
@@ -838,7 +860,7 @@ function updatePlayerUI(track, preparing = false) {
   artistEl.textContent = preparing
     ? 'Preparing stream...'
     : track
-      ? [track.set_label,track.artist,track.album].filter(Boolean).join(' • ')
+      ? [track.set_label,track.artist,displayDate(track.album)].filter(Boolean).join(' • ')
       : 'Select a track to stream';
 
   thumbEl.textContent = '';
@@ -859,7 +881,7 @@ function updatePlayerUI(track, preparing = false) {
 
   if (track) {
     npTitle.textContent = track.title;
-    npSub.textContent = `${track.artist} • ${track.album}${track.year ? ` (${track.year})` : ''}`;
+    npSub.textContent = `${track.artist} • ${displayDate(track.album)}${track.year && !track.show_date ? ` (${track.year})` : ''}`;
     if(track.venue)npSub.appendChild(el('span','venue-line',venueLine(track)));
     document.querySelector('#np-info-videos')?.remove();
     const links=videoLinks(track);
@@ -900,7 +922,7 @@ function updateMediaSession(track) {
   navigator.mediaSession.metadata = new MediaMetadata({
     title: track.title,
     artist: track.artist,
-    album: track.album,
+    album: displayDate(track.album),
     artwork,
   });
   navigator.mediaSession.setActionHandler('play', () => audioEl.play().catch(() => {}));
@@ -1126,7 +1148,13 @@ async function handleDeepLink() {
   }
 }
 
+let registrationFull=false;
+function openLogin(mode){
+  showAuthGate();
+  document.querySelector('[data-mode="'+mode+'"]').click();
+}
 async function bootApp() {
+  updateNavActive();
   showAppShell();
   updateQueuePanelLayout();
   document.getElementById('btn-shuffle').setAttribute('aria-pressed', String(state.shuffle));
@@ -1139,6 +1167,8 @@ async function bootApp() {
 }
 
 function bindEvents() {
+  document.getElementById('guest-login').onclick=()=>openLogin('login');
+  document.getElementById('back-guest').onclick=()=>{if(profile?.guest)showAppShell();else location.reload()};
   let mode='login';
   const username=document.getElementById('username');
   const password=document.getElementById('passcode-input');
@@ -1154,7 +1184,7 @@ function bindEvents() {
       document.getElementById('passcode-error').hidden=true;
       document.getElementById('password-label').textContent=manager?'Library passcode':'Password';
       password.value='';
-      password.minLength=register?15:1;
+      password.minLength=register?8:1;
       password.autocomplete=register?'new-password':'current-password';
       document.getElementById('login-submit').textContent=manager?'Open library':register?'Create account and listen':'Sign in';
       for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b===btn));
@@ -1173,6 +1203,11 @@ function bindEvents() {
         method: 'POST',
         body: JSON.stringify(mode==='manager'?{passcode:input.value.trim()}:{username:username.value.trim(),password:input.value}),
       });
+      if(profile?.guest){
+        audioEl.pause();audioEl.removeAttribute('src');audioEl.load();
+        state.queue=[];state.currentTrack=null;state.queueIndex=-1;renderQueue();updatePlayerUI(null);
+        state.view='albums';state.viewParam=null;state.search='';document.getElementById('search-input').value='';
+      }
       setProfile(loginRes.user);
       if (loginRes.token) setAuthToken(loginRes.token);
       input.value = '';
@@ -1344,7 +1379,7 @@ function bindEvents() {
 
     if (
       state.currentTrack &&
-      scrobbledTrackId !== state.currentTrack.id &&
+      !profile?.guest && scrobbledTrackId !== state.currentTrack.id &&
       (cur >= 30 || (dur > 0 && cur / dur >= 0.5))
     ) {
       scrobbledTrackId = state.currentTrack.id;
@@ -1489,7 +1524,7 @@ function bindEvents() {
     setAuthToken(null);
     document.getElementById('settings-dialog').close();
     audioEl.pause();
-    location.reload();
+    location.replace(location.pathname);
   });
 
   // Keyboard shortcuts
@@ -1525,11 +1560,17 @@ async function init() {
 
   try {
     const auth = await api('/api/auth/status');
+    registrationFull=!!auth.registrationFull;
+    document.querySelector('[data-mode=register]').disabled=registrationFull;
+    document.getElementById('registration-full').hidden=!registrationFull;
     if (auth.authenticated) {
       setProfile(auth.user);
       await bootApp();
     } else {
-      showAuthGate();
+      setAuthToken(null);
+      setProfile({guest:true,id:'guest'});
+      state.view='albums';
+      await bootApp();
     }
   } catch {
     showAuthGate();

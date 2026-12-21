@@ -1108,3 +1108,27 @@ dialog::backdrop {
 .auth-card #login-submit {min-height:48px}
 .auth-card [data-mode=manager] {min-height:44px;color:var(--muted)}
 .auth-gate {padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom))}
+.guest :is([data-view="playlists"],[data-view="favorites"],[data-view="recent"],.sidebar .nav-section:nth-child(2),#btn-player-fav,#np-btn-fav,#np-btn-add-pl,.bookmarks-section,.track-actions button:nth-child(1),.track-actions button:nth-child(3)) {display:none}
+.guest-join {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7rem;border-top:1px solid var(--border);margin-top:1.4rem;padding-top:1rem}
+.guest-join .btn,#guest-login{min-height:44px}
+.date-tile {display:flex;flex-direction:column;justify-content:center;gap:.18rem;background:radial-gradient(ellipse at 0 0,#423045,transparent 84%),#151c30;color:#ffc338}
+.date-tile span {font-size:.8rem;font-weight:700;letter-spacing:.16em}
+.date-tile strong {font-size:clamp(2.5rem,6vw,4.5rem);line-height:1;color:#fff8e8;letter-spacing:-.05em}
+.guest .card-grid {grid-template-columns:repeat(2,minmax(0,1fr));max-width:42rem}
+.guest .media-card {padding:.65rem;gap:.45rem}
+.guest .media-card:nth-child(2n) .date-tile{background:radial-gradient(ellipse at 100% 100%,#135466,transparent 83%),#15213a}
+.guest .card-title {white-space:normal;overflow-wrap:anywhere}
+.guest .media-card .small{font-variant-numeric:tabular-nums}
+@media(max-width:820px){
+ .guest #btn-nav-drawer,.guest .brand-link span{display:none}
+ .guest .brand-link {display:flex}
+ .guest .topbar {gap:.2rem}
+ .guest .card-grid {gap:.6rem}
+ .guest .media-card .small{font-size:.73rem}
+ .guest .guest-join .btn{padding:.45rem .7rem}
+}
+@media(max-width:365px){.guest .brand-link{display:none}.guest .media-card{padding:.45rem}}
+.date-tile {gap:.6rem;text-align:center;padding:.4rem}
+.date-tile strong {font-size:clamp(1.1rem,6vw,1.75rem);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.date-tile span {font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+.guest .date-tile strong {font-size:clamp(1.25rem,6.5vw,2.9rem)}

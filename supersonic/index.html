@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" href="./icon.svg?v=4" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest?v=4">
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -27,6 +27,7 @@
           <p class="muted">Your live music library</p>
         </div>
       </div>
+      <p id="registration-full" class="muted" hidden>All 30 listener spots are taken. Existing accounts can still sign in.</p>
       <div class="login-modes" role="group" aria-label="Account access">
         <button type="button" class="btn small" aria-pressed="true" data-mode="login">Sign in</button>
         <button type="button" class="btn small" aria-pressed="false" data-mode="register">Create account</button>
@@ -40,11 +41,12 @@
         <div class="field">
           <label for="passcode-input" id="password-label">Password</label>
           <input id="passcode-input" name="password" type="password" required maxlength="256" autocomplete="current-password" aria-describedby="passcode-hint passcode-error">
-          <span id="passcode-hint" class="hint" hidden>Use at least 15 characters. A phrase of several words works well.</span>
+          <span id="passcode-hint" class="hint" hidden>Use at least 8 characters. A phrase of several words works well.</span>
         </div>
         <p id="passcode-error" class="error-text" role="alert" hidden></p>
         <button type="submit" class="btn primary full" id="login-submit">Sign in</button>
       </form>
+      <button class="btn secondary full" id="back-guest" type="button">Listen to Bobby’s Shorts</button>
       <button type="button" class="btn ghost small full" data-mode="manager">Use existing library passcode</button>
     </div>
   </main>
@@ -73,6 +75,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" class="btn secondary small" id="guest-login" hidden>Sign in</button>
         <button type="button" class="icon-btn" id="btn-scan" aria-label="Rescan library">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
         </button>
@@ -429,6 +432,6 @@
     <div id="song-options"></div>
   </dialog>
   <audio id="audio-el" preload="metadata"></audio>
-  <script src="./app.js?v=7" type="module"></script>
+  <script src="./app.js?v=8" type="module"></script>
 </body>
 </html>
