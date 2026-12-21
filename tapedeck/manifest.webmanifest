@@ -1,6 +1,6 @@
 {
-  "name": "TapeDeck",
-  "short_name": "TapeDeck",
+  "name": "Supersonic",
+  "short_name": "Supersonic",
   "description": "Personal live-set and music streaming server",
   "start_url": "./",
   "scope": "./",

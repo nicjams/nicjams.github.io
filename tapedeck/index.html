@@ -8,9 +8,9 @@
   <meta name="theme-color" content="#0b0d10">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>TapeDeck</title>
+  <title>Supersonic</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="manifest" href="./manifest.webmanifest?v=3">
   <link rel="stylesheet" href="./styles.css?v=2">
 </head>
 <body>
@@ -22,7 +22,7 @@
       <div class="auth-brand">
         <img src="./icon.svg" alt="" width="44" height="44">
         <div>
-          <h1>TapeDeck</h1>
+          <h1>Supersonic</h1>
           <p class="muted">AbletonHD Audio Stream</p>
         </div>
       </div>
@@ -58,7 +58,7 @@
         </button>
         <a href="#songs" class="brand-link" id="brand-home">
           <img src="./icon.svg" alt="" width="28" height="28">
-          <span>TapeDeck</span>
+          <span>Supersonic</span>
         </a>
       </div>
 
@@ -123,7 +123,7 @@
           <div class="view-controls" id="view-controls">
             <label for="sort-select" class="visually-hidden">Sort songs</label>
             <select id="sort-select" aria-label="Sort songs">
-              <option value="recent:desc">Recently Added</option>
+              <option value="recent:desc">Recently Added (album order)</option>
               <option value="title:asc">Title (A-Z)</option>
               <option value="artist:asc">Artist (A-Z)</option>
               <option value="album:asc">Album (A-Z)</option>
@@ -372,7 +372,7 @@
   <!-- Mobile Navigation Drawer Dialog -->
   <dialog id="nav-drawer-dialog" closedby="any" aria-labelledby="nav-drawer-title" class="modal">
     <div class="modal-header">
-      <h1 id="nav-drawer-title">TapeDeck Library</h1>
+      <h1 id="nav-drawer-title">Supersonic Library</h1>
       <form method="dialog">
         <button type="submit" class="btn ghost small">Close</button>
       </form>
