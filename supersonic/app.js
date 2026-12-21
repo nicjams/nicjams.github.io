@@ -432,6 +432,8 @@ async function renderCurrentView() {
       const links=videoLinks(tracks[0]);
       if(august(tracks[0])) {
         const row=el('div','gallery-intro');row.append(coverButton('album-shot'),links);bodyEl.prepend(row);
+       }else if(november(tracks[0])){
+        const row=el('div','gallery-intro');row.append(stageArt('album-shot'),el('strong','','Stage left · 11/28/26'));bodyEl.prepend(row);
       }else if(links.childElementCount)bodyEl.prepend(links);
     }
     return;
@@ -616,6 +618,11 @@ function renderTrackList(container, tracks, opts = {}) {
 }
 
 function august(t){return t?.artist==="Bobby's Shorts" && (t.album||t.name)==='2026-08-22'}
+function november(t){return t?.artist==="Bobby's Shorts" && (t.album||t.name)==='2026-11-28'}
+function showCover(t){return november(t)?'./stage-left.jpg':august(t)?shot():null}
+function stageArt(cls){
+ const img=el('img',cls);img.src='./stage-left.jpg';img.alt='Stage left at Shanty Shack';return img;
+}
 function shot(i=2){return './aug22/'+i+'.jpg'}
 function coverButton(cls){
  const b=el('button','aug-cover '+cls);
@@ -664,6 +671,8 @@ function renderAlbumGrid(container, albums) {
       card.append(coverButton('card-cover'));
       const listen=el('button','aug-listen','8/22/26 · Listen ›');
       listen.type='button';card.append(listen);
+     }else if(november(album)){
+      card.append(stageArt('card-cover'),el('span','aug-listen','11/28/26 · Listen ›'));
     }else if(album.show_date && !album.artTrackId){
 
       const tile=el('span','card-cover date-tile');
@@ -907,7 +916,7 @@ function updatePlayerUI(track, preparing = false) {
   thumbEl.textContent = '';
   if (track) {
     const art = createArtNode(track.id, track.has_art, track.title);
-    if(august(track)){const img=el('img');img.src=shot();img.alt='';thumbEl.append(img)}else while (art.firstChild) thumbEl.appendChild(art.firstChild);
+    if(showCover(track)){const img=el('img');img.src=showCover(track);img.alt='';thumbEl.append(img)}else while (art.firstChild) thumbEl.appendChild(art.firstChild);
     favBtn.setAttribute('aria-pressed', track.starred ? 'true' : 'false');
     document.getElementById('player-duration').textContent = formatTime(track.duration);
   }
@@ -931,7 +940,7 @@ function updatePlayerUI(track, preparing = false) {
     npTech.textContent = `${track.codec?.toUpperCase() || 'AUDIO'} • ${Math.round((track.sample_rate || 0) / 1000)} kHz • ${formatBytes(track.size)}`;
     npArt.textContent = '';
     const bigArt = createArtNode(track.id, track.has_art, track.title, 'np-art');
-    if(august(track))npArt.append(coverButton('playing-shot'));else while (bigArt.firstChild) npArt.appendChild(bigArt.firstChild);
+    if(november(track))npArt.append(stageArt('playing-shot'));else if(august(track))npArt.append(coverButton('playing-shot'));else while (bigArt.firstChild) npArt.appendChild(bigArt.firstChild);
     npFav.setAttribute('aria-pressed', track.starred ? 'true' : 'false');
     npFav.textContent = track.starred ? 'Favorited' : 'Favorite';
     npDl.href = mediaUrl(`/api/download/${encodeURIComponent(track.id)}`);
@@ -951,7 +960,7 @@ function updatePlayButtonIcon() {
 
 function updateMediaSession(track) {
   if (!('mediaSession' in navigator)) return;
-  const artwork = august(track)?[{src:new URL(shot(),location.href).href,type:'image/jpeg'}]:track.has_art
+  const artwork = showCover(track)?[{src:new URL(showCover(track),location.href).href,type:'image/jpeg'}]:track.has_art
     ? [
         {
           src: new URL(mediaUrl(`/api/art/${encodeURIComponent(track.id)}`), location.origin).toString(),

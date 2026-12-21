@@ -1146,3 +1146,5 @@ dialog::backdrop {
 .gallery-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .gallery-rail button{padding:0;border:0;aspect-ratio:1;cursor:pointer;overflow:hidden;border-radius:5px}
 .gallery-rail button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px}
+img.album-shot{height:auto;border-radius:.65rem}
+.media-card .aug-listen{display:flex;align-items:center;min-height:44px;line-height:1.15;font-size:clamp(.84rem,4vw,1rem)}
