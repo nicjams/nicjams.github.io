@@ -8,6 +8,7 @@ const IS_CROSS_ORIGIN = API_BASE !== '';
 let profile = null;
 let authToken = null;
 function setProfile(user) {
+  resumeButton.hidden=true;
   profile=user;
   const guest=!!user?.guest;
   document.body.classList.toggle('guest',guest);
@@ -259,6 +260,64 @@ const volumeSlider = document.getElementById('volume-slider');
 let isSeeking = false;
 let scrobbledTrackId = null;
 
+const installed=navigator.standalone===true || matchMedia('(display-mode: standalone)').matches;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+document.documentElement.classList.toggle('standalone',installed);
+const installHelp=document.querySelector('.install-help');
+installHelp.hidden=installed || !ios;
+const resumeButton=document.getElementById('resume');
+const launch=document.getElementById('launch');
+const retry=document.getElementById('reconnect');
+retry.onclick=()=>location.reload();
+window.addEventListener('online',()=>{if(!launch.hidden&&!retry.hidden)location.reload()});
+if('serviceWorker' in navigator && location.protocol==='https:' && location.pathname.startsWith('/supersonic/')){
+  navigator.serviceWorker.register('./shell-worker.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+}
+
+let lastCheckpoint=0;
+function checkpoint(force=false){
+  if(!installed || !profile || !state.currentTrack || loadingSource || audioEl.error || !audioEl.src)return;
+  if(!force && (audioEl.paused || Date.now()-lastCheckpoint<5000))return;
+  lastCheckpoint=Date.now();
+  const key=positionKey('resume');
+  const position=songTime();
+  try {
+    if(audioEl.ended || songLength()-position<1){localStorage.removeItem(key);return}
+    if(position<1)return;
+    localStorage.setItem(key,JSON.stringify({id:state.currentTrack.id,seconds:position,
+      queue:state.queue.map(t=>t.id),index:state.queueIndex,shuffled:!!state.queueShuffled}));
+  }catch{}
+}
+audioEl.addEventListener('pause',()=>checkpoint(true));
+audioEl.addEventListener('seeked',()=>checkpoint(true));
+window.addEventListener('pagehide',()=>checkpoint(true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint(true)});
+async function offerResume(){
+  if(!installed || location.search || state.currentTrack)return;
+  const key=positionKey('resume');
+  try {
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(!saved?.id || !Number.isFinite(saved.seconds))return;
+    const {tracks}=await api('/api/tracks');
+    const byId=new Map(tracks.map(t=>[t.id,t]));
+    const track=byId.get(saved.id);
+    if(!track || saved.seconds>=track.duration || state.currentTrack || key!==positionKey('resume'))return;
+    const queue=saved.queue.map(id=>byId.get(id)).filter(Boolean);
+    const index=queue[saved.index]?.id===saved.id?saved.index:queue.findIndex(t=>t.id===saved.id);
+    resumeButton.replaceChildren();
+    if(showCover(track)){
+      const img=el('img');img.alt='';img.src=showCover(track);resumeButton.append(img);
+    }
+    resumeButton.append(el('span','',track.title+' · '+formatTime(saved.seconds)),el('strong','','Resume ▶'));
+    resumeButton.onclick=()=>{
+      state.queue=index<0?[track]:queue;
+      state.queueShuffled=saved.shuffled;
+      playQueueIndex(Math.max(index,0),saved.seconds);
+    };
+    resumeButton.hidden=false;
+  }catch{}
+}
+
 function showAuthGate() {
   if(state.authenticated && !profile?.guest){audioEl.pause();location.reload();return}
   state.authenticated = false;
@@ -307,7 +366,7 @@ function updateNavActive() {
     const v = btn.dataset.view;
     const p = btn.dataset.param || null;
     const match =
-      v === state.view &&
+      (v === state.view || (v === 'albums' && state.view === 'album') || (v === 'artists' && state.view === 'artist')) &&
       (v !== 'playlist' || p === state.viewParam);
     if (match) {
       btn.setAttribute('aria-current', 'page');
@@ -404,6 +463,10 @@ async function renderCurrentView() {
     titleEl.textContent = profile?.guest?'Bobby’s Shorts':'Albums';
     subEl.textContent = `${filtered.length} album${filtered.length === 1 ? '' : 's'}`;
     renderAlbumGrid(bodyEl, filtered);
+    if(!installHelp.hidden){
+      const hint=installHelp.cloneNode(true);
+      bodyEl.append(hint);
+    }
     if(profile?.guest){
       subEl.textContent='Live in Santa Cruz, CA';
       const footer=el('div','guest-join');
@@ -966,7 +1029,7 @@ async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
     updatePlayerUI(track,false);
     showToast('Unable to play this track. Check your connection and retry.');
   };
-  if(autoplay) audioEl.play().catch(err=>{
+  if(autoplay) playAudio().catch(err=>{
     if(err.name==='NotAllowedError')showToast('Tap Play to start audio.');
   });
   try {updateMediaSession(track)} catch {}
@@ -988,6 +1051,8 @@ function highlightActiveTrackRow() {
 }
 
 function updatePlayerUI(track, preparing = false) {
+  document.body.classList.toggle('has-track',!!track);
+  if(track)resumeButton.hidden=true;
   const titleEl = document.getElementById('player-title');
   const artistEl = document.getElementById('player-artist');
   const thumbEl = document.getElementById('player-thumb');
@@ -1045,6 +1110,23 @@ function updatePlayButtonIcon() {
   playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 
+function playAudio(){
+  // Tell iOS this is long-form music when the listener actually presses Play.
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  return audioEl.play();
+}
+function syncSession(){
+  if(!navigator.mediaSession)return;
+  try{navigator.mediaSession.playbackState=audioEl.ended?'none':audioEl.paused?'paused':'playing'}catch{}
+  mediaPosition();
+}
+for(const event of ['playing','pause','ended'])audioEl.addEventListener(event,syncSession);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){advanceChapter();syncSession();updatePlayButtonIcon()}
+});
+function action(name,handler){
+  try{navigator.mediaSession.setActionHandler(name,handler)}catch{}
+}
 function updateMediaSession(track) {
   if (!('mediaSession' in navigator)) return;
   const artwork = showCover(track)?[{src:new URL(showCover(track),location.href).href,type:'image/jpeg'}]:track.has_art
@@ -1055,24 +1137,24 @@ function updateMediaSession(track) {
           type: 'image/jpeg',
         },
       ]
-    : [];
+    : [{src:new URL('./rocket-512.png',location.href).href,type:'image/png',sizes:'512x512'}];
   navigator.mediaSession.metadata = new MediaMetadata({
     title: track.title,
     artist: track.artist,
     album: displayDate(track.album),
     artwork,
   });
-  navigator.mediaSession.setActionHandler('play', () => audioEl.play().catch(() => {}));
-  navigator.mediaSession.setActionHandler('pause', () => audioEl.pause());
-  navigator.mediaSession.setActionHandler('previoustrack', () => playPrevious());
-  navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
-  navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+  action('play', () => playAudio().catch(() => {}));
+  action('pause', () => audioEl.pause());
+  action('previoustrack', () => playPrevious());
+  action('nexttrack', () => playNext());
+  action('seekbackward', (details) => {
     seekBy(-(details.seekOffset || 15));
   });
-  navigator.mediaSession.setActionHandler('seekforward', (details) => {
+  action('seekforward', (details) => {
     seekBy(details.seekOffset || 15);
   });
-  navigator.mediaSession.setActionHandler('seekto', (details) => {
+  action('seekto', (details) => {
     if (Number.isFinite(details.seekTime)) {
       seekSong(details.seekTime);
     }
@@ -1093,7 +1175,7 @@ function togglePlayPause() {
     return;
   }
   if (audioEl.paused) {
-    audioEl.play().catch(() => {});
+    playAudio().catch(() => {});
   } else {
     audioEl.pause();
   }
@@ -1103,7 +1185,7 @@ function playNext() {
   if (!state.queue.length) return;
   if (state.repeat === 'one') {
     seekSong(0);
-    audioEl.play().catch(() => {});
+    playAudio().catch(() => {});
     return;
   }
   let nextIdx = state.queueIndex + 1;
@@ -1182,7 +1264,7 @@ function renderBookmarksList() {
     jumpBtn.addEventListener('click', () => {
       if (state.currentTrack) {
         seekSong(bm.position_sec);
-        if (audioEl.paused) audioEl.play().catch(() => {});
+        if (audioEl.paused) playAudio().catch(() => {});
       }
     });
     li.appendChild(jumpBtn);
@@ -1302,9 +1384,10 @@ async function bootApp() {
   document.getElementById('btn-repeat').setAttribute('aria-pressed', String(state.repeat !== 'off'));
   document.getElementById('settings-quality').value = state.quality;
 
-  await refreshSidebarData();
-  await renderCurrentView();
+  await Promise.all([refreshSidebarData(),renderCurrentView()]);
   await handleDeepLink();
+  launch.hidden=true;
+  offerResume();
 }
 
 function bindEvents() {
@@ -1416,7 +1499,7 @@ function bindEvents() {
   });
 
   document.getElementById('btn-toggle-queue').addEventListener('click', () => {
-    if (window.matchMedia('(max-width: 820px)').matches) {
+    if (window.matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 520px)').matches) {
       renderQueue();
       document.getElementById('queue-dialog').showModal();
     } else {
@@ -1511,6 +1594,7 @@ function bindEvents() {
     if(loadingSource)return;
     advanceChapter();
     mediaPosition();
+    checkpoint();
     const cur = songTime();
     const dur = songLength();
 
@@ -1671,9 +1755,11 @@ function bindEvents() {
     } catch {
       // ignore logout error when clearing local session
     }
+    audioEl.pause();
+    try{localStorage.removeItem(positionKey('resume'))}catch{}
+    state.currentTrack=null;
     setAuthToken(null);
     document.getElementById('settings-dialog').close();
-    audioEl.pause();
     location.replace(location.pathname);
   });
 
@@ -1708,6 +1794,10 @@ async function init() {
   setRangeProgress(seekSlider);
   setRangeProgress(volumeSlider);
 
+  const timeout=setTimeout(()=>{if(!launch.hidden){
+    document.getElementById('launch-note').textContent='Still connecting to the music server…';
+    retry.hidden=false;
+  }},8500);
   try {
     const auth = await api('/api/auth/status');
     registrationFull=!!auth.registrationFull;
@@ -1723,8 +1813,11 @@ async function init() {
       await bootApp();
     }
   } catch {
-    showAuthGate();
-  }
+    document.getElementById('launch-note').textContent=navigator.onLine
+      ? 'The music server is unavailable. Try connecting again.'
+      : 'You’re offline. Reconnect to stream music.';
+    retry.hidden=false;
+  } finally {clearTimeout(timeout)}
 }
 
 init();
