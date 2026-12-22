@@ -792,9 +792,15 @@ function renderQueue() {
       rmBtn.setAttribute('aria-label', `Remove ${track.title} from queue`);
       rmBtn.appendChild(createSvgIcon(ICON_TRASH, 16));
       rmBtn.addEventListener('click', () => {
+        const removingCurrent=i===state.queueIndex;
         state.queue.splice(i, 1);
         if (i < state.queueIndex) state.queueIndex -= 1;
         else if (i === state.queueIndex) state.queueIndex = Math.min(state.queueIndex, state.queue.length - 1);
+        if(removingCurrent && continuous){
+          const playing=!audioEl.paused;
+          if(state.queue.length)loadAndPlayTrack(state.queue[state.queueIndex],0,playing);
+          else {audioEl.pause();audioEl.removeAttribute('src');audioEl.load();continuous=null;state.currentTrack=null;updatePlayerUI(null)}
+        }else checkPlaybackOrder();
         renderQueue();
       });
       li.appendChild(rmBtn);
@@ -835,7 +841,73 @@ async function playQueueIndex(index, startSec = 0) {
   await loadAndPlayTrack(track, startSec, true);
 }
 
+// Keep one native audio element playing through a show, including while locked.
+// All user-facing positions are relative to the current song.
+let continuous=null;
+let loadingSource=false;
+const failedShows=new Set();
+function canJoin(track) {
+  const part=track?.showStream;
+  if(!part || !['192k','320k'].includes(state.quality) || state.repeat==='one' ||
+     failedShows.has(part.key+state.quality) || state.queue[state.queueIndex]?.id!==track.id)return false;
+  // Only use a continuous file if the rest of it matches the requested queue.
+  for(let i=part.index;i<part.count;i++){
+    const next=state.queue[state.queueIndex+i-part.index]?.showStream;
+    if(next?.key!==part.key || next.index!==i)return false;
+  }
+  return true;
+}
+function songLength(){
+  return continuous?.duration || (Number.isFinite(audioEl.duration)?audioEl.duration:state.currentTrack?.duration||0);
+}
+function songTime(){
+  return Math.max(0,(audioEl.currentTime||0)-(continuous?.start||0));
+}
+function seekSong(seconds){
+  const length=songLength();
+  audioEl.currentTime=(continuous?.start||0)+Math.max(0,Math.min(seconds,length||Infinity));
+}
+function mediaPosition(){
+  if(!navigator.mediaSession?.setPositionState || loadingSource || !songLength())return;
+  try {
+    navigator.mediaSession.setPositionState({duration:songLength(),playbackRate:audioEl.playbackRate,
+      position:Math.min(songLength(),songTime())});
+  } catch {}
+}
+function advanceChapter(){
+  if(!continuous || loadingSource || audioEl.seeking)return;
+  const now=audioEl.currentTime;
+  let i=state.queueIndex;
+  // timeupdate can be throttled in the background, so catch up by clock.
+  while(i+1<state.queue.length){
+    const part=state.queue[i+1].showStream;
+    if(part?.key!==continuous.key || part.index!==state.queue[i].showStream.index+1 || now<part.start)break;
+    try{localStorage.removeItem(positionKey(state.queue[i].id))}catch{}
+    i++;
+  }
+  if(i===state.queueIndex)return;
+  const track=state.queue[i];
+  continuous=track.showStream;
+  state.queueIndex=i;
+  state.currentTrack=track;
+  scrobbledTrackId=null;
+  state.bookmarks=[];
+  renderBookmarksList();
+  updatePlayerUI(track);
+  renderQueue();
+  highlightActiveTrackRow();
+  try{updateMediaSession(track)}catch{}
+  loadBookmarksForTrack(track.id).catch(()=>{});
+}
+function checkPlaybackOrder(){
+  if(state.currentTrack && Boolean(continuous)!==canJoin(state.currentTrack)){
+    loadAndPlayTrack(state.currentTrack,songTime(),!audioEl.paused);
+  }
+}
+
 async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
+  const previous=continuous;
+  continuous=canJoin(track)?track.showStream:null;
   state.currentTrack = track;
   state.preparingTrackId = track.id;
   scrobbledTrackId = null;
@@ -858,23 +930,38 @@ async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
   }
 
   // Start directly in the tap handler so mobile browsers retain user activation.
-  const src = mediaUrl('/api/stream/'+encodeURIComponent(track.id)+'?quality='+encodeURIComponent(state.quality));
+  const quality=state.quality;
+  const src = mediaUrl('/api/stream/'+(continuous?continuous.key:encodeURIComponent(track.id))+'?quality='+encodeURIComponent(quality)+(continuous?'&continuous=1':''));
+  const reuse=continuous && previous?.key===continuous.key && audioEl.readyState>=1 && !audioEl.error &&
+    audioEl.src===new URL(src,location.href).href;
+  loadingSource=true;
   audioEl.pause();
   state.bookmarks=[];
   renderBookmarksList();
   audioEl.onloadedmetadata=null;
-  audioEl.src=src;
+  if(!reuse)audioEl.src=src;
   audioEl.playbackRate=state.speed;
   seekSlider.value='0';
   isSeeking=false;
   setRangeProgress(seekSlider);
   document.getElementById('player-current-time').textContent='0:00';
   audioEl.onloadedmetadata=()=>{
-    if(resumeSec>0) audioEl.currentTime=Math.min(resumeSec,Math.max(0,(track.duration||Infinity)-1));
+    audioEl.onloadedmetadata=null;
+    if(continuous || resumeSec>0)seekSong(Math.min(resumeSec||0,Math.max(0,(track.duration||Infinity)-1)));
+    loadingSource=false;
+    mediaPosition();
     state.preparingTrackId=null;
     updatePlayerUI(track,false);
   };
+  if(reuse)audioEl.onloadedmetadata();
   audioEl.onerror=()=>{
+    if(!audioEl.error)return;
+    const initial=loadingSource;
+    loadingSource=false;
+    if(continuous){
+      failedShows.add(continuous.key+quality);
+      return loadAndPlayTrack(state.currentTrack,initial?resumeSec:songTime(),initial?autoplay:!audioEl.paused);
+    }
     state.preparingTrackId=null;
     updatePlayerUI(track,false);
     showToast('Unable to play this track. Check your connection and retry.');
@@ -937,7 +1024,7 @@ function updatePlayerUI(track, preparing = false) {
     const links=videoLinks(track);
     links.id='np-info-videos';
     if(links.childElementCount)npTech.after(links);
-    npTech.textContent = `${track.codec?.toUpperCase() || 'AUDIO'} • ${Math.round((track.sample_rate || 0) / 1000)} kHz • ${formatBytes(track.size)}`;
+    npTech.textContent = continuous ? 'Gapless • AAC • '+(new URL(audioEl.src||location.href).searchParams.get('quality')||state.quality) : `${track.codec?.toUpperCase() || 'AUDIO'} • ${Math.round((track.sample_rate || 0) / 1000)} kHz • ${formatBytes(track.size)}`;
     npArt.textContent = '';
     const bigArt = createArtNode(track.id, track.has_art, track.title, 'np-art');
     if(november(track))npArt.append(stageArt('playing-shot'));else if(august(track))npArt.append(coverButton('playing-shot'));else while (bigArt.firstChild) npArt.appendChild(bigArt.firstChild);
@@ -987,15 +1074,15 @@ function updateMediaSession(track) {
   });
   navigator.mediaSession.setActionHandler('seekto', (details) => {
     if (Number.isFinite(details.seekTime)) {
-      audioEl.currentTime = details.seekTime;
+      seekSong(details.seekTime);
     }
   });
 }
 
 function seekBy(deltaSec) {
   if (!audioEl.src) return;
-  const duration = Number.isFinite(audioEl.duration) ? audioEl.duration : state.currentTrack?.duration || 0;
-  audioEl.currentTime = Math.max(0, Math.min(duration, audioEl.currentTime + deltaSec));
+  const duration = songLength();
+  seekSong(Math.max(0, Math.min(duration, songTime() + deltaSec)));
 }
 
 function togglePlayPause() {
@@ -1015,7 +1102,7 @@ function togglePlayPause() {
 function playNext() {
   if (!state.queue.length) return;
   if (state.repeat === 'one') {
-    audioEl.currentTime = 0;
+    seekSong(0);
     audioEl.play().catch(() => {});
     return;
   }
@@ -1029,8 +1116,8 @@ function playNext() {
 
 function playPrevious() {
   if (!state.queue.length) return;
-  if (audioEl.currentTime > 4) {
-    audioEl.currentTime = 0;
+  if (songTime() > 4) {
+    seekSong(0);
     return;
   }
   let prevIdx = state.queueIndex - 1;
@@ -1059,7 +1146,7 @@ async function copyShareLink() {
   if (!state.currentTrack) return;
   const u = new URL(location.href);
   u.searchParams.set('track', state.currentTrack.id);
-  const sec = Math.floor(audioEl.currentTime || 0);
+  const sec = Math.floor(songTime());
   if (sec > 0) u.searchParams.set('t', String(sec));
   else u.searchParams.delete('t');
 
@@ -1094,7 +1181,7 @@ function renderBookmarksList() {
     jumpBtn.appendChild(el('span', '', bm.label));
     jumpBtn.addEventListener('click', () => {
       if (state.currentTrack) {
-        audioEl.currentTime = bm.position_sec;
+        seekSong(bm.position_sec);
         if (audioEl.paused) audioEl.play().catch(() => {});
       }
     });
@@ -1117,6 +1204,10 @@ function renderBookmarksList() {
 // Dialog helpers
 async function openTrackDetails(track) {
   if (state.currentTrack?.id !== track.id) {
+    const index=state.tracks.findIndex(t=>t.id===track.id);
+    state.queue=index<0?[track]:[...state.tracks];
+    state.queueIndex=Math.max(0,index);
+    state.queueShuffled=false;
     await loadAndPlayTrack(track, null, false);
   }
   document.getElementById('now-playing-dialog').showModal();
@@ -1255,7 +1346,7 @@ function bindEvents() {
       });
       if(profile?.guest){
         audioEl.pause();audioEl.removeAttribute('src');audioEl.load();
-        state.queue=[];state.currentTrack=null;state.queueIndex=-1;renderQueue();updatePlayerUI(null);
+        continuous=null;loadingSource=false;state.queue=[];state.currentTrack=null;state.queueIndex=-1;renderQueue();updatePlayerUI(null);
         state.view='albums';state.viewParam=null;state.search='';document.getElementById('search-input').value='';
       }
       setProfile(loginRes.user);
@@ -1362,6 +1453,7 @@ function bindEvents() {
   document.getElementById('btn-repeat').addEventListener('click', (e) => {
     const order = ['off', 'all', 'one'];
     state.repeat = order[(order.indexOf(state.repeat) + 1) % order.length];
+    checkPlaybackOrder();
     e.currentTarget.setAttribute('aria-pressed', String(state.repeat !== 'off'));
     e.currentTarget.setAttribute('aria-label', `Repeat mode: ${state.repeat}`);
     savePrefs();
@@ -1389,20 +1481,24 @@ function bindEvents() {
   for(const event of ['pointerup','pointercancel','blur'])seekSlider.addEventListener(event,()=>{isSeeking=false});
   seekSlider.addEventListener('input', () => {
     setRangeProgress(seekSlider);
-    const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : state.currentTrack?.duration || 0;
+    const dur = songLength();
     const t = (Number(seekSlider.value) / 1000) * dur;
     document.getElementById('player-current-time').textContent = formatTime(t);
   });
   seekSlider.addEventListener('change', () => {
-    const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : state.currentTrack?.duration || 0;
-    audioEl.currentTime = (Number(seekSlider.value) / 1000) * dur;
+    const dur = songLength();
+    seekSong((Number(seekSlider.value) / 1000) * dur);
     isSeeking = false;
   });
 
   // Audio events
   audioEl.addEventListener('play', updatePlayButtonIcon);
   audioEl.addEventListener('pause', updatePlayButtonIcon);
+  audioEl.addEventListener('seeked',()=>{advanceChapter();mediaPosition()});
+  audioEl.addEventListener('ratechange',mediaPosition);
   audioEl.addEventListener('ended', () => {
+    if(loadingSource)return;
+    advanceChapter();
     if (state.currentTrack) {
       try {
         localStorage.removeItem(positionKey(state.currentTrack.id));
@@ -1412,8 +1508,11 @@ function bindEvents() {
   });
 
   audioEl.addEventListener('timeupdate', () => {
-    const cur = audioEl.currentTime || 0;
-    const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : state.currentTrack?.duration || 0;
+    if(loadingSource)return;
+    advanceChapter();
+    mediaPosition();
+    const cur = songTime();
+    const dur = songLength();
 
     if (!isSeeking && dur > 0) {
       seekSlider.value = String(Math.round((cur / dur) * 1000));
@@ -1468,7 +1567,7 @@ function bindEvents() {
     document.getElementById('settings-quality').value = state.quality;
     savePrefs();
     if (state.currentTrack) {
-      const pos = audioEl.currentTime || 0;
+      const pos = songTime();
       const wasPlaying = !audioEl.paused;
       await loadAndPlayTrack(state.currentTrack, pos, wasPlaying);
     }
@@ -1481,7 +1580,7 @@ function bindEvents() {
     const input = document.getElementById('bookmark-label');
     const label = input.value.trim();
     if (!label) return;
-    const positionSec = Math.floor(audioEl.currentTime || 0);
+    const positionSec = Math.floor(songTime());
     const { bookmark } = await api(
       `/api/tracks/${encodeURIComponent(state.currentTrack.id)}/bookmarks`,
       {
@@ -1543,6 +1642,7 @@ function bindEvents() {
   const clearQueue = () => {
     state.queue = state.currentTrack ? [state.currentTrack] : [];
     state.queueIndex = state.currentTrack ? 0 : -1;
+    checkPlaybackOrder();
     renderQueue();
   };
   document.getElementById('btn-clear-queue').addEventListener('click', clearQueue);
