@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Synthesthesia</title>
+<meta name="description" content="Plug in a synth, or use your computer keyboard. Live music becomes ripples on a lake, stained glass, torus knots, marbled paper or woven cloth.">
+<meta name="theme-color" content="#0b1420">
+<meta property="og:title" content="Synthesthesia">
+<meta property="og:description" content="Play something, and watch it.">
+<meta property="og:image" content="https://nicjams.github.io/synthesthesia/preview.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1a29'/%3E%3Cg fill='none' stroke='%23ffc46b' stroke-width='1.6'%3E%3Cellipse cx='16' cy='10.5' rx='3' ry='6'/%3E%3Cellipse cx='16' cy='10.5' rx='3' ry='6' transform='rotate(120 16 16)'/%3E%3Cellipse cx='16' cy='10.5' rx='3' ry='6' transform='rotate(240 16 16)'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="stage" aria-label="A picture that moves with the music"></canvas>
+
+<div id="harmony" aria-hidden="true"><span id="chord"></span><span id="key"></span></div>
+<div id="letters" aria-hidden="true"></div>
+<div id="names" aria-hidden="true"></div>
+<div id="skylabel" aria-hidden="true"></div>
+
+<main id="welcome">
+  <h1>Synthesthesia</h1>
+  <p id="tagline">Play something. The lake answers, and the sky remembers.</p>
+  <div class="row">
+    <button id="listen" class="primary" type="button">Listen to a piece</button>
+    <button id="plug" type="button">Connect a synth</button>
+  </div>
+  <p class="or" id="orline">Or press the letters on the water.</p>
+</main>
+
+<div id="toast" role="status"></div>
+
+<nav id="dock" aria-label="Controls">
+  <button id="playpause" type="button" aria-label="Play"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M6 3.5v13l10.5-6.5z"/><path class="i-pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg></button>
+  <button data-panel="pieces" type="button" aria-expanded="false"><span id="piecename">Pieces</span></button>
+  <button data-panel="input" type="button" aria-expanded="false"><i id="lamp"></i><span id="inputname">Keyboard</span></button>
+  <button data-panel="sound" type="button" aria-expanded="false">Sound</button>
+  <button data-panel="scene" type="button" aria-expanded="false">Scene</button>
+  <button data-panel="sky" type="button" aria-expanded="false">Phrases</button>
+  <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+  <div id="progress"><i></i></div>
+</nav>
+
+<section class="panel" id="panel-pieces" aria-label="Pieces" hidden>
+  <ul id="piecelist" class="list"></ul>
+  <label class="list-extra"><input id="file" type="file" accept=".mid,.midi,audio/midi" class="sr"><span>Open a MIDI file…</span></label>
+</section>
+
+<section class="panel" id="panel-input" aria-label="Input" hidden>
+  <h2>Synth</h2>
+  <div id="midi"></div>
+  <label class="switch" id="thru-row"><span>Also play the built-in sound</span><input id="thru" type="checkbox" role="switch"></label>
+  <h2>Computer keyboard</h2>
+  <dl class="keys">
+    <dt><kbd>A</kbd>–<kbd>’</kbd></dt><dd>white keys, with black keys on the row above</dd>
+    <dt><kbd>Z</kbd> <kbd>X</kbd></dt><dd>octave down, up</dd>
+    <dt><kbd>C</kbd> <kbd>V</kbd></dt><dd>softer, louder</dd>
+    <dt><kbd>Space</kbd></dt><dd>sustain</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>bend the note</dd>
+    <dt><kbd>↑</kbd></dt><dd>stir things up</dd>
+    <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>change the scene</dd>
+  </dl>
+  <p class="hint">You can also press or drag on the picture itself. Every synth, and every channel, gets its own area.</p>
+</section>
+
+<section class="panel" id="panel-sound" aria-label="Sound" hidden>
+  <div id="voices" class="choices" role="radiogroup" aria-label="Instrument"></div>
+  <label class="slider"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01"></label>
+</section>
+
+<section class="panel" id="panel-scene" aria-label="Scene" hidden>
+  <div id="scenes" role="radiogroup" aria-label="Scene"></div>
+  <h2>Note colors</h2>
+  <div id="palettes" class="choices" role="radiogroup" aria-label="Note colors"></div>
+  <p class="hint" id="palettenote"></p>
+  <div id="swatches"></div>
+  <p class="hint">Change any note to match what you see when you hear it.</p>
+</section>
+
+<section class="panel" id="panel-sky" aria-label="Phrases" hidden>
+  <p class="hint" id="skyempty">Each phrase you play is kept here, and as a constellation over the lake. Click one to hear it again.</p>
+  <ul id="skylist" class="list"></ul>
+  <div class="row"><button id="save" type="button">Save picture</button><button id="clear" type="button">Clear all</button></div>
+</section>
+
+<div id="drop" hidden><p>Drop a MIDI file to play it</p></div>
+</body>
+</html>
