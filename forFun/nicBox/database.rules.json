@@ -6,6 +6,9 @@
       "$code": {
         ".read": "auth != null && (data.child('owner').val() === auth.uid || (data.child('players').child(auth.uid).exists() && data.child('createdAt').val() > now - 86400000))",
         ".write": "auth != null && ((data.exists() && data.child('owner').val() === auth.uid) || (!data.exists() && $code.matches(/^[A-Z2-9]{6}$/) && newData.child('owner').val() === auth.uid && newData.child('createdAt').val() === now && newData.child('state').val() === 'lobby'))",
+        "hostRequest": {
+          ".write": "auth != null && auth.uid === data.parent().child('host').val() && data.parent().child('players').child(auth.uid).child('connected').val() === true && data.parent().child('tvConnected').val() === true && data.parent().child('createdAt').val() > now - 86400000 && newData.child('uid').val() === auth.uid && newData.child('revision').val() === data.parent().child('revision').val() && newData.child('game').isString() && newData.child('game').val().length <= 20"
+        },
         "players": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms').child($code).child('tvConnected').val() === true && root.child('rooms').child($code).child('createdAt').val() > now - 86400000 && newData.child('score').val() === 0 && newData.child('isHost').val() === false && newData.child('joinedAt').val() === now",

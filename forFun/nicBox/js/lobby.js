@@ -6,6 +6,7 @@ let currentRoom = null;
 let currentGame = null;
 let players = {};
 let roomListeners = [];
+let revision = 1;
 
 // ─── Initialization ────────────────────────────────────────
 
@@ -26,6 +27,7 @@ async function initLobby() {
 
         listenForPlayers(roomCode);
         listenForGameState(roomCode);
+        listenForHost(roomCode);
         const url = new URL('join.html', location.href);
         url.searchParams.set('room',roomCode);
         byId('join-url').href = url.href;
@@ -142,19 +144,48 @@ function showScreen(screenId) {
     if (screen) screen.classList.remove('hidden');
 }
 
+// Keep game ownership on the TV. Every transition invalidates older phone requests.
+function listenForHost(code) {
+    const room = getRoomRef(code);
+    room.child('hostRequest').on('value', snap=>{
+        const request = snap.val();
+        if (!request || request.revision !== revision || launching) return;
+        const host = players[request.uid];
+        if (!host?.connected || !host.isHost) return;
+        if (request.game==='end' && currentGame && !currentGame.finished) return endGame();
+        if (request.game==='lobby') return showGamePicker();
+        const game = catalog.find(g=>g.id===request.game);
+        if (game && fits(game)) return selectGame(game);
+        room.update({hostRequest:null,hostError:{revision,message:'Player count changed. Choose another game.'}});
+    });
+}
+
+function transition(state) {
+    return {state,revision:++revision,hostRequest:null,hostError:null};
+}
+
+function stopGame() {
+    if (currentGame && !currentGame.finished) {
+        currentGame.finished=true;
+        currentGame.cleanup();
+    }
+    currentGame=null;
+}
+
 function showGamePicker() {
-    currentGame = null;
+    stopGame();
     renderPlayerBubbles();
     refreshLibrary();
-    getRoomRef(currentRoom).update({game:null,gameState:null,roster:null,active:null,state:'lobby'});
+    getRoomRef(currentRoom).update({game:null,gameState:null,roster:null,active:null,...transition('lobby')});
 }
 
 async function selectGame(game) {
     if (!currentRoom || launching || !fits(game)) return;
     launching = true;
+    stopGame();
     refreshLibrary();
     const roster = party();
-    const update = {gameState:null, game:game.id, state:'playing', roster:Object.keys(roster),active:{}};
+    const update = {gameState:null, game:game.id, ...transition('playing'), roster:Object.keys(roster),active:{}};
     for (const [id,p] of Object.entries(roster)) {
         update.active[id]=true;
         update[`players/${id}/score`] = 0;
@@ -228,7 +259,7 @@ function endGame() {
 }
 
 function showResults() {
-    setRoomState(currentRoom, 'results');
+    getRoomRef(currentRoom).update(transition('results'));
 
     const sorted = Object.entries(currentGame.players)
         .map(([id, p]) => ({ id, ...p }))

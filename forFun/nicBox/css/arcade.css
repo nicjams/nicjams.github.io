@@ -128,3 +128,29 @@ dialog::backdrop {background:#080818cf;backdrop-filter:blur(6px)}
 #mini-board button:not(.piece0)::after {content:'';display:grid;place-items:center;width:72%;height:72%;margin:auto;border-radius:100%;background:radial-gradient(circle at 32% 25%,#60617c,#17162b);box-shadow:0 2px 3px #0008,inset 0 0 0 2px #1114;color:white;font-size:19px}
 #mini-board button:is(.piece1,.piece3)::after {background:radial-gradient(circle at 32% 25%,#ff897c,#bd153a)}
 #mini-board button:is(.piece3,.piece4)::after {content:'♛'}
+
+/* Keep the host menu separate from each game's touch controls. */
+#host-button:not([hidden]) {
+    display:block;position:sticky;top:0;z-index:5;margin:auto;width:100%;max-width:520px;
+    padding:13px;background:var(--mint);color:#15152c;font-weight:800;min-height:46px;
+}
+.phone.hosting :is(.waiting-screen,.game-controller) {min-height:calc(100dvh - 46px)}
+#host-library {
+    width:min(100%,540px);height:100dvh;max-width:100%;max-height:100dvh;
+    background:var(--bg-deep);border-radius:0;text-align:left;
+    padding:0 14px max(25px,env(safe-area-inset-bottom));overscroll-behavior:contain;
+}
+#host-library header {
+    display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;
+    background:var(--bg-deep);z-index:2;padding:10px 0;border-bottom:1px solid #ffffff25;
+}
+#host-library header strong {color:var(--mint)}
+#return-phone,#host-end,#host-lobby {background:#343350;border-radius:14px;font-weight:700;padding:12px 20px}
+#host-end,#host-lobby {width:100%;margin-bottom:20px}
+#host-now {padding:14px 0;color:var(--text-secondary)}
+#host-library #search {width:100%;font-size:16px}
+#host-library #filters {gap:6px;margin:12px 0}
+#host-library #filters button {padding:10px 12px;font-size:14px}
+#host-library #library {grid-template-columns:repeat(2,minmax(0,1fr))}
+#switch-note:not(:empty) {margin:0 18px 18px;color:#ffda93;font-weight:600}
+.phone:has(dialog[open]) {overflow:hidden}

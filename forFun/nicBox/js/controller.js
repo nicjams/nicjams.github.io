@@ -139,26 +139,32 @@ function showWaitingScreen() {
 function listenForGameChanges() {
     const roomRef = getRoomRef(myRoom);
 
-    roomRef.child('host').on('value', snap=>{
-        myIsHost = snap.val()===myPlayerId;
-        document.getElementById('role-badge').textContent = myIsHost?'★ Host':'Player';
-    });
+    setupHostControls(roomRef);
     let version = 0;
-    roomRef.child('state').on('value', async snapshot => {
-        const ticket = ++version;
+    // A switch or restart stays in "playing", so listen for every TV revision.
+    function changeScreen(state,game,roster) {
         subscriptions.splice(0).forEach(stop=>stop());
-        document.getElementById('controller-body').replaceChildren();
-        const state = snapshot.val();
+        byId('controller-body').replaceChildren();
         if (state === 'playing') {
-            const room = (await roomRef.once('value')).val();
-            if (ticket !== version) return;
-            if (room.roster?.includes(myPlayerId)) showControllerForGame(room.game);
+            if (roster?.includes(myPlayerId)) showControllerForGame(game);
             else {
                 showWaitingScreen();
-                document.getElementById('waiting-message').textContent = 'Game in progress. You’re in for the next one!';
+                byId('waiting-message').textContent = 'Game in progress. You’re in for the next one!';
             }
         } else if (state === 'results') showResultsOnPhone();
         else showWaitingScreen();
+        window.scrollTo(0,0);
+    }
+    async function syncScreen() {
+        const ticket = ++version;
+        const room = (await roomRef.once('value')).val();
+        if (!room || ticket !== version) return;
+        changeScreen(room.state,room.game,room.roster);
+        hostScreenChanged(room);
+    }
+    roomRef.child('revision').on('value',snap=>{
+        if (snap.exists()) syncScreen();
+        else roomRef.child('state').on('value',syncScreen); // Older TVs
     });
 
     // Listen for score changes

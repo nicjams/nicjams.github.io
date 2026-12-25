@@ -67,7 +67,11 @@ function refreshLibrary() {
         '<p>No matches. <button id="reset">Show all games</button></p>';
     if (selected) {
         byId('launch').disabled = launching || !fits(selected);
-        byId('launch').textContent = launching ? 'Starting…' : fits(selected) ? 'Play with '+n+' now' :
+        const switching = byId('switch-note') && hostState==='playing';
+        if (byId('switch-note')) byId('switch-note').textContent = switching
+            ? 'Starting a new game ends this one and resets all scores.' : '';
+        byId('launch').textContent = launching ? 'Starting…' : fits(selected) ? (switching
+            ? (selected.id===hostGame?'Restart game':'Switch to '+selected.title) : 'Play with '+n+' now') :
             n<selected.min ? 'Waiting for '+(selected.min-n)+' more' : 'Up to '+selected.max+' players';
     }
 }

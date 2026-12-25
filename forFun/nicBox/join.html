@@ -237,7 +237,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/arcade.css">
+    <link rel="stylesheet" href="css/arcade.css?v=host1">
 </head>
 
 <body class="phone">
@@ -287,6 +287,26 @@
         </div>
     </div>
 
+    <button id="host-button" hidden>★ Host · Game library</button>
+    <dialog id="host-library" aria-label="Host game library">
+        <header><strong id="count"></strong><button id="return-phone">Done</button></header>
+        <div id="host-now"></div>
+        <button id="host-end" hidden>End game &amp; show scores</button>
+        <button id="host-lobby" hidden>Return TV to lobby</button>
+                <section>
+                    <div class="line"><h2>Game library</h2>
+                    <input type="search" id="search" placeholder="Search games" aria-label="Search games"></div>
+                    <nav id="filters" aria-label="Categories"></nav>
+                    <div class="line"><span id="total" aria-live="polite"></span>
+                    <label><input type="checkbox" id="fits"> Fits our group</label></div>
+                    <div id="library"></div>
+                </section>
+    </dialog>
+    <dialog id="preview"><button id="close" aria-label="Close">×</button><div id="details"></div>
+        <p id="switch-note"></p><button id="launch" class="btn btn-primary">Play</button>
+    </dialog>
+
+
     <!-- ═══ WAITING SCREEN ═══ -->
     <div id="waiting-screen" class="waiting-screen" style="display: none;">
         <span style="font-size: 3rem;" id="my-avatar">😀</span>
@@ -319,8 +339,10 @@
     <div id="toast" class="toast"></div>
 
     <!-- Scripts -->
-    <script src="js/firebase-config.js"></script>
-    <script src="js/controller.js"></script>
+    <script src="js/firebase-config.js?v=host1"></script>
+    <script src="js/library.js?v=host1"></script>
+    <script src="js/host.js?v=host1"></script>
+    <script src="js/controller.js?v=host1"></script>
     <script src="games/arcade.js"></script>
     <script src="games/party.js"></script>
 </body>

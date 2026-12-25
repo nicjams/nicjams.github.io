@@ -34,7 +34,7 @@ async function createRoom() {
     const owner = await seatIdentity();
     // Rules reject collisions without granting read access to unjoined rooms.
     await getRoomRef(code).set({
-        owner, code, state:'lobby', tvConnected:true, createdAt:firebase.database.ServerValue.TIMESTAMP
+        owner, code, revision:1, state:'lobby', tvConnected:true, createdAt:firebase.database.ServerValue.TIMESTAMP
     });
     return code;
 }
@@ -105,32 +105,18 @@ function resetGameState(roomCode) {
 // If the current host disconnects, promote another connected player.
 function setupHostTransfer(roomCode) {
     const roomRef = db.ref(`rooms/${roomCode}`);
-    const hostRef = roomRef.child('host');
-    const playersRef = roomRef.child('players');
-
-    return playersRef.on('value', (snap) => {
+    let host = null;
+    roomRef.child('players').on('value', snap=>{
         const players = snap.val() || {};
-        hostRef.once('value', (hs) => {
-            const currentHost = hs.val();
-            const hostPlayer = currentHost ? players[currentHost] : null;
-            const hostAlive = hostPlayer && hostPlayer.connected;
-            if (hostAlive) return;
-
-            // Promote the earliest-joined still-connected player
-            const candidates = Object.entries(players)
-                .filter(([, p]) => p.connected)
-                .sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
-            if (candidates.length === 0) return;
-
-            const [newHostId] = candidates[0];
-            hostRef.set(newHostId);
-            // Update the isHost flag on player records so UIs stay consistent
-            const updates = {};
-            for (const pid of Object.keys(players)) {
-                updates[`${pid}/isHost`] = pid === newHostId;
-            }
-            playersRef.update(updates);
-        });
+        if (players[host]?.connected) return;
+        const next = Object.keys(players).filter(id=>players[id].connected)
+            .sort((a,b)=>players[a].joinedAt-players[b].joinedAt)[0] || null;
+        if (next===host) return;
+        const updates = {host:next,hostRequest:null};
+        if (host && players[host]) updates[`players/${host}/isHost`]=false;
+        if (next) updates[`players/${next}/isHost`]=true;
+        host=next;
+        roomRef.update(updates);
     });
 }
 
