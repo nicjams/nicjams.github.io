@@ -38,21 +38,38 @@
 .racers progress {width:100%;accent-color:var(--mint)}
 .racers .word-grid {width:min(100%,23vh);gap:1px}
 .racers .word-grid .ink {font-size:6cqw}
-.isle-layout {width:100%;display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:24px}
-.isle-layout>div:last-child {display:grid;gap:20px;justify-items:center}
-.sea-chart {width:min(100%,61vh);aspect-ratio:520/590;position:relative;container-type:inline-size;justify-self:center;border:1px solid #78b9cf33;border-radius:22px;background:radial-gradient(ellipse at 60% 30%,#215570,#0d2947 85%);overflow:hidden}
-.phone .sea-chart {width:min(100%,440px)}
-.sea-chart svg {position:absolute;inset:0;width:100%;height:100%;opacity:.9}
-.sea-chart button {position:absolute;transform:translate(-50%,-50%);display:grid;place-content:center;width:17%;aspect-ratio:1.18;border-radius:46% 58% 43% 51%;background:var(--crew);color:#152039;box-shadow:0 1cqw #06183177,inset 0 -.7cqw #16183233;line-height:1.05;gap:.5cqw}
-.sea-chart button:nth-child(3n) {border-radius:35% 60% 42% 58%}
-.sea-chart b {font-size:4.6cqw;font-weight:900}
-.sea-chart span {font-size:3cqw;font-weight:700}
+.isle-tv {width:min(100%,1550px)}
+.isle-layout {width:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,18vw,300px);align-items:center;gap:18px}
+.isle-layout aside {display:grid;gap:15px;justify-items:center;min-width:0}
+.sea-chart {width:100%;position:relative;container-type:inline-size;justify-self:center;border:1px solid #78b9cf44;border-radius:20px;overflow:hidden;background-color:#102640;background-image:linear-gradient(#a7dfff09 1px,transparent 1px),linear-gradient(90deg,#a7dfff09 1px,transparent 1px),radial-gradient(ellipse at 55% 35%,#1b4263,#0b1d34);background-size:36px 36px,36px 36px,cover}
+.sea-chart.world {aspect-ratio:1200/680;max-width:124vh;--scale:1}
+.sea-chart.region {aspect-ratio:400/340;--scale:3}
+.sea-chart svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sea-chart button {position:absolute;transform:translate(-50%,-50%);display:grid;place-content:center;width:calc(6.65% * var(--scale));aspect-ratio:1.38;border-radius:24%;background:var(--crew);color:#142039;box-shadow:0 3px #06183188,inset 0 -3px #16183233;line-height:1.05;gap:2px}
+.sea-chart b {font-size:calc(1.85cqw * var(--scale));font-weight:900}
+.sea-chart span {font-size:calc(1.29cqw * var(--scale));font-weight:700}
+.sea-chart .port-owner {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .sea-chart button:enabled {outline:2px solid white;outline-offset:1px}
 .sea-chart button.nearby {outline:3px dashed #fff8a0}
 .sea-chart button:is(.origin,.target) {outline:4px solid #ffdf57;box-shadow:0 0 24px #ffe86e99}
-.fleets span {color:var(--crew);padding:5px 9px;background:#292c48;border-radius:10px;font-weight:700}
-.phone .fleets span {font-size:13px}
+.fleets {display:grid;grid-template-columns:1fr;text-align:left;gap:5px}
+.fleets>div {color:var(--crew);padding:7px 10px;background:#25273f;border-radius:11px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:15px}
+.fleets .at-helm {box-shadow:inset 0 0 0 2px var(--crew)}
+.fleets small {grid-column:1/-1;color:#ced6ed}
+.crew-strip {color:var(--crew);font-weight:700;font-size:14px}
+.continent-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+.continent-tabs button {background:#272940;color:var(--tint);border-radius:10px;line-height:1.25;font-weight:700;font-size:14px;padding:6px;min-height:46px}
+.continent-tabs button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--tint);background:#333750}
+.continent-tabs small {display:block;color:#e2e5f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.overseas {font-size:14px}
+.overseas button {background:#252e49;color:var(--crew);border-radius:10px;font-weight:700;min-height:42px;padding:9px}
+.isle-layout aside>strong,.table-game .isle-reward {color:#ffe292}
 .battle-log strong {display:block;font-size:1.25em;color:#ffe197}
+@media(max-width:950px){
+    .isle-layout {display:flex;flex-direction:column;gap:12px}
+    .isle-tv .fleets {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .isle-layout aside {width:100%}
+}
 .table-game summary {cursor:pointer;color:var(--mint);padding:8px;font-weight:700}
 .table-game details p {margin-bottom:8px;text-align:left}
 @media(max-width:680px){
