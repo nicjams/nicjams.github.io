@@ -226,3 +226,20 @@ test('Atlas land borders agree with every legal domestic move',()=>{
         }
     });
 });
+
+test('Every library card has three distinct sample scenes and a playing tip',()=>{
+    const preview=vm.createContext({document:{addEventListener(){}},escapeHtml:String});
+    for(const file of ['js/library','games/arcade','games/crosswords','games/atlas','games/isles','js/previews']){
+        if(file==='games/crosswords') vm.runInContext('class TableGame {}',preview);
+        vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8'),preview);
+    }
+    const {catalog,gameExample,gameTips}=vm.runInContext('({catalog,gameExample,gameTips})',preview);
+    for(const {id} of catalog){
+        assert.ok(gameTips[id],id);
+        const steps=[0,1,2].map(i=>gameExample(id,i));
+        for(const field of ['visual','caption']){
+            assert.ok(steps.every(step=>step[field]),id);
+            assert.equal(new Set(steps.map(step=>step[field])).size,3,id);
+        }
+    }
+});

@@ -237,7 +237,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/arcade.css?v=table1">
+    <link rel="stylesheet" href="css/arcade.css?v=preview1">
     <link rel="stylesheet" href="css/table.css?v=atlas1">
 </head>
 
@@ -303,8 +303,12 @@
                     <div id="library"></div>
                 </section>
     </dialog>
-    <dialog id="preview"><button id="close" aria-label="Close">×</button><div id="details"></div>
-        <p id="switch-note"></p><button id="launch" class="btn btn-primary">Play</button>
+    <dialog id="preview" aria-labelledby="game-title">
+        <header><button id="close" autofocus>← Game library</button><span id="preview-count"></span></header>
+        <div class="game-page">
+            <div id="details"></div>
+            <div class="game-start"><p id="switch-note"></p><button id="launch" class="btn btn-primary">Play</button></div>
+        </div>
     </dialog>
 
 
@@ -341,7 +345,8 @@
 
     <!-- Scripts -->
     <script src="js/firebase-config.js?v=table1"></script>
-    <script src="js/library.js?v=isles2"></script>
+    <script src="js/library.js?v=preview1"></script>
+    <script src="js/previews.js?v=preview1"></script>
     <script src="js/host.js?v=table1"></script>
     <script src="js/controller.js?v=table1"></script>
     <script src="games/arcade.js?v=table1"></script>

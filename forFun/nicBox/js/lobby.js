@@ -43,6 +43,8 @@ async function initLobby() {
         qr.addData(url.href);
         qr.make();
         byId('qr').innerHTML = qr.createSvgTag(5,20);
+        byId('preview-join').innerHTML = qr.createSvgTag(5,20)+'<span>Scan to join<br><b></b></span>';
+        byId('preview-join').querySelector('b').textContent=roomCode;
     } catch (err) {
         console.error(err);
         if (currentRoom) {

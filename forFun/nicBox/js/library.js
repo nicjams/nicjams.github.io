@@ -68,6 +68,7 @@ function refreshLibrary() {
         ${cover(g)}<small>${g.category} · ${range(g)} players</small><strong>${g.title}</strong><span>${g.tag}</span></button>`).join('') ||
         '<p>No matches. <button id="reset">Show all games</button></p>';
     if (selected) {
+        byId('preview-count').textContent=n+(n===1?' player':' players')+' connected';
         byId('launch').disabled = launching || !fits(selected);
         const switching = byId('switch-note') && hostState==='playing';
         if (byId('switch-note')) byId('switch-note').textContent = switching
@@ -102,9 +103,8 @@ document.addEventListener('DOMContentLoaded',()=>{
         if (!id) return;
         selected = catalog.find(g=>g.id===id);
         if (id==='weave' || id==='links') loadWordList().catch(()=>{});
-        byId('details').innerHTML = cover(selected)+`<small>${selected.category} · ${range(selected)} players</small><h2>${selected.title}</h2><p>${selected.rules}</p>`;
         refreshLibrary();
-        byId('preview').showModal();
+        showGamePage(selected);
     };
     byId('close').onclick = ()=>byId('preview').close();
     byId('launch').onclick = ()=>selectGame(selected);

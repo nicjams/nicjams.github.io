@@ -16,7 +16,7 @@
 
     <!-- QR Code library -->
     <script src="vendor/qrcode.js"></script>
-    <link rel="stylesheet" href="css/arcade.css?v=table1">
+    <link rel="stylesheet" href="css/arcade.css?v=preview1">
     <link rel="stylesheet" href="css/table.css?v=atlas1">
 </head>
 
@@ -48,8 +48,12 @@
             </div>
         </div>
     </main>
-    <dialog id="preview"><button id="close" aria-label="Close">×</button><div id="details"></div>
-        <button id="launch" class="btn btn-primary">Play</button>
+    <dialog id="preview" aria-labelledby="game-title">
+        <header><button id="close" autofocus>← Game library</button><span id="preview-count"></span></header>
+        <div class="game-page">
+            <div id="details"></div>
+            <div class="game-start"><div id="preview-join"></div><button id="launch" class="btn btn-primary">Play</button></div>
+        </div>
     </dialog>
 
     <!-- ═══ GAME SCREEN ═══ -->
@@ -80,8 +84,9 @@
 
     <!-- Scripts -->
     <script src="js/firebase-config.js?v=table1"></script>
-    <script src="js/library.js?v=isles2"></script>
-    <script src="js/lobby.js?v=table1"></script>
+    <script src="js/library.js?v=preview1"></script>
+    <script src="js/previews.js?v=preview1"></script>
+    <script src="js/lobby.js?v=preview1"></script>
     <script src="games/trivia.js"></script>
     <script src="games/war.js"></script>
     <script src="games/blackjack.js"></script>
