@@ -16,12 +16,6 @@ const domestic=[[0,1],[1,2],[0,3],[1,3],[1,4],[2,4],[3,4],[3,5],[3,6],[4,6],[4,7
 const crossings=[[2,8],[7,13],[10,16],[15,21],[26,32],[31,37],[34,40],[39,45],
     [5,24],[7,26],[13,32],[15,34],[21,40],[23,42]];
 const seaRoutes=[...crossings,...continents.flatMap((_,k)=>domestic.map(pair=>pair.map(i=>k*8+i)))];
-const portOffsets=[[74,89],[192,79],[312,99],[122,178],[267,177],[68,265],[191,258],[320,268]];
-const islandXY=islandNames.map((_,i)=>{
-    const k=regionOf(i), [x,y]=portOffsets[i%8];
-    return [x+400*(k%3)+Math.round(8*Math.sin(i*7)),y+340*Math.floor(k/3)+Math.round(6*Math.cos(i*3))];
-});
-
 function linkedIsles(a,b) {
     return seaRoutes.some(([i,j])=>(a===i&&b===j)||(a===j&&b===i));
 }
@@ -167,52 +161,64 @@ class BannerIsles extends TableGame {
     }
 }
 
-const coasts=[
-    'M20 69L64 38 108 54 142 30 185 44 238 25 273 62 331 47 372 74 352 114 369 136 324 174 355 200 344 216 382 268 353 305 270 313 232 286 174 319 126 293 52 319 16 278 27 227 69 198 39 159 50 137 14 111Z',
-    'M13 80L41 46 96 36 134 54 176 28 220 39 233 59 294 44 359 71 375 118 350 163 320 168 331 203 377 235 369 285 346 312 275 301 250 271 227 285 215 315 162 304 147 283 77 321 20 299 11 266 44 216 61 207 49 168 78 143 32 127Z',
-    'M10 104L29 52 101 44 125 62 155 30 214 27 241 45 282 69 310 41 361 61 381 111 349 148 329 143 342 187 305 211 359 221 377 292 318 319 253 303 218 291 157 315 128 284 91 292 45 317 14 274 43 222 22 197 79 157 52 133Z'
-];
 function continentOwner(s,k) {
     return s.stats.findIndex(stat=>stat.counts[k]===8);
 }
 
+// Draw sea passages beneath the land, from one exposed shore to another.
+const passages=crossings.map(([a,b])=>{
+    const shore=i=>atlas[regionOf(i)].shores[i%8];
+    const candidates=i=>shore(i).slice(Math.floor(shore(i).length*.18),Math.ceil(shore(i).length*.82));
+    let best=Infinity,path;
+    for (const [x,y] of candidates(a)) for (const [u,v] of candidates(b)) {
+        const dx=u-x,dy=v-y,d=dx*dx+dy*dy;
+        if (d>=best) continue;
+        best=d;
+        path=`M${x} ${y}q${dx/2-dy*.14} ${dy/2+dx*.14} ${dx} ${dy}`;
+    }
+    return `<path d="${path}"/>`;
+}).join('');
+
 function seaChart(s,focus=-1,from=-1,to=-1,active=false) {
     const world=focus===-1;
-    const w=world?1200:400, h=world?680:340;
-    const x0=world?0:focus%3*400, y0=world?0:Math.floor(focus/3)*340;
-    const visible=i=>world||regionOf(i)===focus;
-    const coast=continents.map((c,k)=>{
-        if (!world && k!==focus) return '';
+    const box=world?[0,0,1440,860]:atlas[focus].box;
+    const layers=[],borders=[],labels=[];
+    atlas.forEach(({cells,coast,labels:centers,title},k)=>{
+        if (!world && k!==focus) return;
         const owner=continentOwner(s,k);
-        const color=isleColors[owner]||c.color;
-        const mirror=k>=3?'translate(400 0) scale(-1 1)':'';
-        return `<g transform="translate(${400*(k%3)} ${340*Math.floor(k/3)})">
-            <path d="${coasts[k%3]}" transform="${mirror}" fill="${color}" fill-opacity=".19" stroke="${color}" stroke-opacity=".64" stroke-width="2" stroke-linejoin="round"/>
-            <path d="${coasts[k%3]}" transform="${mirror}" fill="none" stroke="${color}" stroke-opacity=".13" stroke-width="11"/>
-            <text x="200" y="22" text-anchor="middle" fill="${color}" font-size="20" font-weight="800" letter-spacing="2">${c.name.toUpperCase()}${owner<0?'':' '+isleMarks[owner]}</text>
-        </g>`;
-    }).join('');
-    const lines=seaRoutes.map(([i,j])=>{
-        if (!visible(i)||!visible(j)) return '';
-        const [x,y]=islandXY[i], [u,v]=islandXY[j];
-        const highlight=from===i||from===j;
-        const abroad=regionOf(i)!==regionOf(j);
-        return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${highlight?'#fff49b':abroad?'#ffe6ad':'#b9d5e3'}" stroke-width="${highlight?6:3}" stroke-dasharray="${abroad?'6 6':'none'}" opacity="${highlight||abroad?1:.7}"/>`;
-    }).join('');
-    const ports=islandXY.map(([x,y],i)=>{
-        if (!visible(i)) return '';
-        const {team,troops}=s.lands[i];
-        const adjacent=!s.supply&&linkedIsles(from,i);
-        const ready=active && (adjacent || (team===s.turn && (s.supply||troops>1)));
-        const harbor=!world && crossings.some(edge=>edge.includes(i))?' ↗':'';
-        const flag=beacons.includes(i)?'★ ':'';
-        const owner=team<0?'Neutral':s.names[team];
-        return `<button data-port="${i}" ${ready?'':'disabled'} style="left:${(x-x0)*100/w}%;top:${(y-y0)*100/h}%;--crew:${isleColors[team]||'#dedfd1'}"
-            class="${from===i?'origin':to===i?'target':adjacent?'nearby':''}">
-            <b>${isleMarks[team]||'◇'} ${Number(troops)}</b><span>${flag}${islandNames[i]}${harbor}</span>
-            <span class="port-owner">${escapeHtml(owner)}</span></button>`;
-    }).join('');
-    return `<div class="sea-chart ${world?'world':'region'}"><svg viewBox="${x0} ${y0} ${w} ${h}" aria-hidden="true">${coast}${lines}</svg>${ports}</div>`;
+        layers.push(`<path class="shelf" d="${coast}"/><path class="shore" d="${coast}"/>`);
+        if (world) labels.push(`<text class="continent" x="${title[0]}" y="${title[1]}" fill="${isleColors[owner]||continents[k].color}">${continents[k].name.toUpperCase()}${owner<0?'':' '+isleMarks[owner]}</text>`);
+        cells.forEach((d,j)=>{
+            const i=k*8+j,[x,y]=centers[j];
+            const {team,troops}=s.lands[i];
+            const adjacent=!s.supply&&linkedIsles(from,i);
+            const ready=active && (adjacent || (team===s.turn && (s.supply||troops>1)));
+            const harbor=!world && crossings.some(edge=>edge.includes(i))?'↗ ':'';
+            const flag=beacons.includes(i)?'★ ':'';
+            const owner=team<0?'Neutral':s.names[team];
+            const name=flag+islandNames[i];
+            const state=i===from||i===to?'selected':adjacent?'nearby':'';
+            const desc=escapeHtml(islandNames[i]+', '+owner+', '+Number(troops)+' troops').replaceAll('"','&quot;');
+            layers.push(`<path data-port="${i}" role="button" aria-label="${desc}" tabindex="${ready?0:-1}" aria-disabled="${!ready}"
+                fill="${isleColors[team]||'#c1c7c4'}" d="${d}"><title>${desc}</title></path>`);
+            if (state) borders.push(`<path class="${state}" d="${d}"/>`);
+            labels.push(`<g transform="translate(${x} ${y})" aria-hidden="true"><text y="-1" class="army"><tspan font-size="18">${harbor}</tspan>${isleMarks[team]||'◇'} ${Number(troops)}</text>
+                <text y="19" class="place">${name}</text></g>`);
+        });
+        layers.push(`<path d="${coast}" fill="url(#relief)" pointer-events="none"/>`);
+    });
+    return `<div class="sea-chart ${world?'world':'region'}">
+        <svg viewBox="${box.join(' ')}" aria-label="Banner Isles · ${world?'World':continents[focus].name}">
+        <defs><pattern id="meridians" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M0 80V0H80" fill="none" stroke="#a9f4ff" stroke-opacity=".18"/></pattern>
+        <linearGradient id="relief" x2=".32" y2="1">
+            <stop stop-color="#fffde1" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#092a43" stop-opacity=".21"/>
+        </linearGradient></defs>
+        <rect width="1440" height="860" fill="url(#meridians)"/>
+        ${world?`<g class="passages">${passages}</g>
+        <g transform="translate(478 794)" fill="#ffdf97"><circle r="40" fill="none" stroke="#ffdf97"/>
+        <path d="M0-51L9-9L48 0L9 9L0 48L-9 9L-48 0L-9-9Z"/><path fill="#194051" d="M0-42V0L-8-8ZM42 0H0L8-8ZM0 42V0L8 8ZM-42 0H0L-8 8Z"/><text y="-59">N</text></g>`:''}
+        ${layers.join('')}${borders.join('')}${labels.join('')}</svg></div>`;
 }
 
 function fleetLegend(s) {
@@ -237,7 +243,7 @@ function battleLog(s) {
         ${escapeHtml(s.note||'Control all eight territories to claim a continent.')}</div>`;
 }
 function isleGuide() {
-    return `<details><summary>How to play</summary><p>Place reserves, then issue two orders. Select a source with at least two troops and a connected destination. Solid lines connect local ports. Dotted routes cross the sea. On your phone, select a port marked ↗ to see sea routes. Friendly routes transfer troops. Gray ports are neutral.</p>
+    return `<details><summary>How to play</summary><p>Place reserves, then issue two orders. Select a source with at least two troops and a connected destination. On land, move between territories that share a border. Dotted routes cross the sea. On your phone, select a port marked ↗ to see sea routes. Friendly routes transfer troops. Gray ports are neutral.</p>
         <p>Raids roll one die per committed troop (up to 3) against up to 2 guards. Highest die wins, ties favor guards. A win removes up to two guards. Clear the territory to move your raiders in. A loss costs one troop.</p>
         <p>Each territory is worth 1 point, with +2 for a ★ beacon. Control all eight territories on a continent for +5 points and +2 reserves on top of your base 3 each turn. Lose a territory and the bonus ends. Lead after ten rounds or eliminate every rival.</p></details>`;
 }
@@ -295,8 +301,8 @@ function isleController(body,s,send) {
     }
     draw();
     const click=e=>{
-        const b=e.target.closest('button');
-        if (!b || b.disabled) return;
+        const b=e.target.closest('button,[data-port]');
+        if (!b || b.disabled || b.getAttribute("aria-disabled")==="true") return;
         const {port,order,region,sail}=b.dataset;
         if (region!==undefined) {
             focus=Number(region);
@@ -325,5 +331,15 @@ function isleController(body,s,send) {
         draw();
     };
     body.addEventListener('click',click);
-    return ()=>body.removeEventListener('click',click);
+    const key=e=>{
+        if (e.target.matches('[data-port]') && ['Enter',' '].includes(e.key)) {
+            e.preventDefault();
+            click(e);
+        }
+    };
+    body.addEventListener('keydown',key);
+    return ()=>{
+        body.removeEventListener('click',click);
+        body.removeEventListener('keydown',key);
+    };
 }

@@ -11,7 +11,7 @@ const context = vm.createContext({
     updateGameState(){}, updateScoreDisplay(){}, gameDelay(){}, endGame(){},
     escapeHtml:String, setTimeout(){}, clearTimeout(){}
 });
-for (const file of ['words','arcade','party','table','crosswords','isles']) {
+for (const file of ['words','arcade','party','table','crosswords','atlas','isles']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../games',file+'.js'),'utf8'),context);
 }
 const {ArcadeGame,PartyGame,WeaveRace,LetterTrails,BannerIsles,weaveCheck,trailCheck,seaRoutes,partyKinds,isleStats,initialLands,linkedIsles} = vm.runInContext(
@@ -200,4 +200,29 @@ test('party scoring normalizes punctuation and blocks self votes',()=>{
     bluff.move('a',{value:bluff.choices.findIndex(c=>!c.id)});
     bluff.move('b',{value:bluff.s.own.a});
     assert.equal(bluff.players.a.score,6);
+});
+
+test('Atlas land borders agree with every legal domestic move',()=>{
+    const atlas=vm.runInContext('atlas',context);
+    assert.equal(atlas.length,6);
+    atlas.forEach(({cells,labels},k)=>{
+        assert.equal(cells.length,8);
+        const edges=cells.map((path,i)=>{
+            const points=path.slice(1,-1).split(' ');
+            const [x,y]=labels[i];
+            let inside=false;
+            const segments=new Set();
+            points.forEach((a,j)=>{
+                const b=points[(j+1)%points.length];
+                const [u,v]=a.split(',').map(Number),[p,q]=b.split(',').map(Number);
+                if ((v>y)!==(q>y) && x<u+(p-u)*(y-v)/(q-v)) inside=!inside;
+                segments.add([a,b].sort().join(' '));
+            });
+            assert.ok(inside,'label '+(k*8+i));
+            return segments;
+        });
+        for (let i=0;i<8;i++) for (let j=0;j<i;j++) {
+            assert.equal([...edges[i]].some(edge=>edges[j].has(edge)),linkedIsles(k*8+i,k*8+j));
+        }
+    });
 });

@@ -41,17 +41,22 @@
 .isle-tv {width:min(100%,1550px)}
 .isle-layout {width:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,18vw,300px);align-items:center;gap:18px}
 .isle-layout aside {display:grid;gap:15px;justify-items:center;min-width:0}
-.sea-chart {width:100%;position:relative;container-type:inline-size;justify-self:center;border:1px solid #78b9cf44;border-radius:20px;overflow:hidden;background-color:#102640;background-image:linear-gradient(#a7dfff09 1px,transparent 1px),linear-gradient(90deg,#a7dfff09 1px,transparent 1px),radial-gradient(ellipse at 55% 35%,#1b4263,#0b1d34);background-size:36px 36px,36px 36px,cover}
-.sea-chart.world {aspect-ratio:1200/680;max-width:124vh;--scale:1}
-.sea-chart.region {aspect-ratio:400/340;--scale:3}
-.sea-chart svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sea-chart button {position:absolute;transform:translate(-50%,-50%);display:grid;place-content:center;width:calc(6.65% * var(--scale));aspect-ratio:1.38;border-radius:24%;background:var(--crew);color:#142039;box-shadow:0 3px #06183188,inset 0 -3px #16183233;line-height:1.05;gap:2px}
-.sea-chart b {font-size:calc(1.85cqw * var(--scale));font-weight:900}
-.sea-chart span {font-size:calc(1.29cqw * var(--scale));font-weight:700}
-.sea-chart .port-owner {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.sea-chart button:enabled {outline:2px solid white;outline-offset:1px}
-.sea-chart button.nearby {outline:3px dashed #fff8a0}
-.sea-chart button:is(.origin,.target) {outline:4px solid #ffdf57;box-shadow:0 0 24px #ffe86e99}
+.sea-chart {width:100%;justify-self:center;border:1px solid #78b9cf44;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#19556a,#0a273e 78%,#081e31)}
+.sea-chart.world {max-width:124vh}
+.sea-chart svg {width:100%;display:block;text-anchor:middle;stroke-linejoin:round;user-select:none}
+.sea-chart .passages {fill:none;stroke:#ffe5a6;stroke-width:4;stroke-linecap:round;stroke-dasharray:1 9}
+.sea-chart .shelf {fill:#102e42;stroke:#6ddadf33;stroke-width:16}
+.sea-chart .shore {fill:none;stroke:#bcfffbaa;stroke-width:5}
+.sea-chart [data-port] {stroke:#192f3b;stroke-width:2.2;touch-action:manipulation}
+.sea-chart [aria-disabled=false] {cursor:pointer}
+.sea-chart.region:has([aria-disabled=false]) [aria-disabled=true] {fill-opacity:.53}
+.sea-chart .nearby,.sea-chart .selected {fill:none;stroke:#fffbd2;stroke-width:5;stroke-dasharray:8 4;pointer-events:none}
+.sea-chart .selected {stroke:#ffea60;stroke-width:7;stroke-dasharray:none;filter:drop-shadow(0 0 3px #171c3a)}
+.sea-chart [aria-disabled=false]:is(:hover,:focus-visible) {filter:brightness(1.13)}
+.sea-chart text {pointer-events:none;font:bold 20px Georgia,serif;paint-order:stroke;stroke:#0c2a3e;stroke-width:4}
+.sea-chart .continent {letter-spacing:4px;font-size:22px}
+.sea-chart .army,.sea-chart .place {font:900 26px system-ui;fill:#102235;stroke:#ffffff70;stroke-width:2}
+.sea-chart .place {font:bold 19px Georgia,serif}
 .fleets {display:grid;grid-template-columns:1fr;text-align:left;gap:5px}
 .fleets>div {color:var(--crew);padding:7px 10px;background:#25273f;border-radius:11px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:15px}
 .fleets .at-helm {box-shadow:inset 0 0 0 2px var(--crew)}
