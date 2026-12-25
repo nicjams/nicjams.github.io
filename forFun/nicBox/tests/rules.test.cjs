@@ -6,49 +6,109 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const context = vm.createContext({
+    revision:1, firebase:{database:{ServerValue:{TIMESTAMP:1}}},setInterval(){},clearInterval(){},
     getRoomRef:()=>({child(){return this;},on(){},off(){},push(){}}),
     updateGameState(){}, updateScoreDisplay(){}, gameDelay(){}, endGame(){},
     escapeHtml:String, setTimeout(){}, clearTimeout(){}
 });
-for (const file of ['words','arcade','party']) {
+for (const file of ['words','arcade','party','table','crosswords','isles']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../games',file+'.js'),'utf8'),context);
 }
-const {ArcadeGame,PartyGame,pairs,spend,partyKinds} = vm.runInContext(
-    '({ArcadeGame,PartyGame,pairs,spend,partyKinds})',context);
+const {ArcadeGame,PartyGame,WeaveRace,LetterTrails,BannerIsles,weaveCheck,trailCheck,seaRoutes,partyKinds} = vm.runInContext(
+    '({ArcadeGame,PartyGame,WeaveRace,LetterTrails,BannerIsles,weaveCheck,trailCheck,seaRoutes,partyKinds})',context);
 function start(id) {
-    const Game=partyKinds.includes(id)?PartyGame:ArcadeGame;
+    const Game={weave:WeaveRace,links:LetterTrails,isles:BannerIsles}[id] || (partyKinds.includes(id)?PartyGame:ArcadeGame);
     const players={a:{score:0,name:'Ada'},b:{score:0,name:'Bo'}};
     return new Game('test',players,{querySelector(){return {}}},{id,title:id,rules:''});
 }
 
-test('all Weave puzzles use nine letters and exactly one shared center',()=>{
-    for (const pair of pairs) {
-        const [x,y]=pair.split(' ');
-        assert.equal(x.length,5);
-        assert.equal(y.length,5);
-        assert.equal(x[2],y[2]);
-        const g=start('weave');
-        g.solution=[x,y];
-        g.s.rack=x+y.slice(0,2)+y.slice(3);
-        g.move('a',{x:y,y:x});
-        assert.equal(g.players.a.score,10);
+function put(board,index,step,word) {
+    const cells=[...board];
+    for (const c of word) {
+        cells[index]=c;
+        index+=step;
     }
-    assert.equal(spend('APPLE','PEEL'),null);
+    return cells.join('');
+}
+
+test('Word Weave deals are solvable and only the first finisher gets the bonus',()=>{
+    for (let i=0;i<80;i++) {
+        const g=start('weave');
+        assert.equal(g.racks[0],g.racks[1]);
+        const [across,left,right]=g.solution;
+        const spine=put('.'.repeat(121),58,1,across);
+        const partial=put(spine,37,11,left);
+        const full=put(partial,39,11,right);
+        assert.equal(weaveCheck(partial,g.racks[0]).points,9);
+        assert.equal(weaveCheck(full,g.racks[0]).points,13);
+        g.move(0,{board:partial});
+        g.move(0,{board:spine});
+        assert.equal(g.players.a.score,9);
+        g.move(1,{board:full});
+        assert.equal(g.players.b.score,18);
+        assert.equal(g.s.phase,'reveal');
+    }
 });
 
-test('Letter Trails rejects off-turn moves, occupied squares and missing letters',()=>{
+test('Word Weave accepts freeform crossings and rejects disconnected and fabricated tiles',()=>{
+    const cross=put(put('.'.repeat(121),0,1,'CAT'),1,11,'ART');
+    assert.equal(weaveCheck(cross,'CATRT').points,5);
+    assert(weaveCheck(cross,'CATRR').error);
+    assert(weaveCheck(put(cross,55,1,'DOG'),'CATRTDOG').error);
+    assert(weaveCheck(put(cross,11,1,'X'),'CATRTX').error);
+});
+
+test('Letter Trails applies new premiums, then retires them when an existing word grows',()=>{
+    const base=put('.'.repeat(169),82,1,'TRAIL');
+    // TRAIL down from its T. A at (4,8) is neutral, I at (4,9) is neutral.
+    const down=put(base,82,13,'TRAIL');
+    const check=trailCheck(base,down,'RAIL');
+    assert.equal(check.points,5);
+    assert(!!trailCheck(base,down,'RAIX').error);
+    assert(!!trailCheck(base,put(base,0,1,'CAT'),'CAT').error);
+    assert(!!trailCheck(base,put(base,82,1,'CAT'),'CAT').error);
+    const empty='.'.repeat(169);
+    const cat=put(empty,15,1,'CAT');
+    assert.equal(trailCheck(put(empty,15,1,'C'),cat,'AT').points,10);
+    assert.equal(trailCheck(cat,put(cat,18,1,'S'),'S').points,6);
+    assert.equal(trailCheck(put(empty,78,1,'C'),put(empty,78,1,'CAT'),'AT').points,6);
+    assert.equal(trailCheck(put(empty,4,1,'C'),put(empty,4,1,'CAT'),'AT').points,7);
+});
+
+test('Letter Trails refills only the mover and ends after eight turns each',()=>{
     const g=start('links');
-    g.s.rack='EEARBCDFGH';
-    const move={cell:38,word:'TREE',step:-9};
-    g.move('b',move);
-    g.move('a',{...move,step:1});
-    g.move('a',{...move,word:'TENT'});
-    assert.equal(g.s.turn,0);
-    g.move('a',move);
+    g.racks=['RAINBCDE','TREESABC'];
+    const board=put(g.s.board,82,13,'TRAIN');
+    g.move(0,{board});
+    assert.equal(g.s.board,board);
+    assert.equal(g.racks[0].length,8);
+    assert.equal(g.racks[1],'TREESABC');
     assert.equal(g.s.turn,1);
-    assert.equal(g.s.rack.length,10);
-    assert.equal(g.s.board[11],'E');
-    assert.equal(g.players.a.score,3);
+    for (let i=1;i<16;i++) g.move(i%2,{swap:true});
+    assert.equal(g.s.phase,'end');
+});
+
+test('Banner Isles enforces supply, links, garrisons and defender ties',()=>{
+    const g=start('isles');
+    const [from,to]=seaRoutes.flatMap(([i,j])=>[[i,j],[j,i]])
+        .find(([i,j])=>g.s.lands[i].team===0 && g.s.lands[j].team===1);
+    const raid={from,to,amount:3};
+    g.move(0,raid);
+    assert.equal(g.s.moves,2);
+    g.move(0,{place:true,from,amount:g.s.supply});
+    g.move(0,{...raid,to:19});
+    g.move(0,{...raid,amount:g.s.lands[from].troops});
+    assert.equal(g.s.moves,2);
+    g.roll=()=>[4];
+    g.move(0,raid);
+    assert.equal(g.s.lands[from].troops,6);
+    assert.equal(g.s.lands[to].team,1);
+    g.roll=n=>[n];
+    g.move(0,raid);
+    assert.equal(g.s.lands[to].team,0);
+    assert.equal(g.s.lands[to].troops,3);
+    assert.equal(g.s.turn,1);
+    assert(g.players.a.score>g.players.b.score);
 });
 
 test('Orb Drop detects diagonals but never wraps rows',()=>{

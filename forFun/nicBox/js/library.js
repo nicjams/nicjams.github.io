@@ -1,11 +1,12 @@
 const catalog = [
     ['pitch','Pitch Please','Party',3,8,'#ff8fb7','Write a ridiculous pitch and win the vote.','Write a short answer. Vote for your favorite rival pitch. Each vote earns the writer 3 points. Five rounds.'],
+    ['isles','Banner Isles','Strategy',2,4,'#64daca','Rally your fleets and capture the four island chains.','Place reinforcements, then make up to two raids or transfers along charted routes. Hold islands for points, capture beacons and complete chains for bonuses. Lead after ten rounds or eliminate all rivals.'],
     ['frontier','Crown Ridge','Strategy',2,4,'#ff9659','Expand your frontier and defend the peaks.','Take a neighboring square or fortify your land. Two hits break a fort. Peaks score 3, plains 1. Most land points after eight turns each wins.'],
-    ['weave','Word Weave','Words',1,8,'#bfa3ff','Untangle two words with a shared center.','Build two five-letter words from nine tiles. Both words use the same middle tile. Solve first for 10 points, or take a hint for a 5-point win. Five races, 45 seconds each.'],
+    ['weave','Word Weave','Words',1,8,'#bfa3ff','Race to weave all 13 tiles into a crossword.','Everyone gets the same letters and two minutes. Build a connected crossword of words at least three letters long. Your largest valid layout scores one per tile. Finish first for five extra points. Three races.'],
     ['drawguess','Draw & Guess','Party',2,8,'#54e5c1','Sketch the secret word. Beat the clock.','Take two turns as the artist. Draw on your phone without writing letters. Fast guesses earn more points and help the artist too.'],
     ['decoy','House Impostor','Party',2,8,'#ffa865','Hide your fake among the house answers.','Imitate the house writer. Spot the one prewritten answer for 4 points and earn 2 per person who falls for yours. Five rounds.'],
     ['trivia','Trivia Showdown','Party',1,8,'#ff86ae','Race to lock in the right answer.','Pick one of four answers before time runs out. The fastest correct answer scores 100.'],
-    ['links','Letter Trails','Words',2,4,'#f8d667','Branch off a word to collect stars.','Tap an existing tile, choose a direction and type a 3–7 letter word starting there. Use the shared rack for new letters. Score 1 per new tile and 3 extra per star. Six turns each.'],
+    ['links','Letter Trails','Words',2,4,'#f8d667','Cross the board and chain tile bonuses.','Add tiles in one line connected to the trail. Every word must have at least three letters. New bonus squares multiply letters or whole words. Each player gets eight turns and their own eight-tile rack.'],
     ['auction','Moon Market','Party',2,8,'#8bafff','Bid in secret for a cargo of moons.','Everyone spends their bid. The highest unique positive bid wins the cargo. Stretch 12 credits across five auctions.'],
     ['sync','Brain Twins','Party',2,8,'#a4e4f8','Think alike without saying a word.','Answer the prompt in a few words. Earn 2 points for every other matching answer. Capitalization and punctuation don’t matter. Five rounds.'],
     ['blackjack','Blackjack','Cards',1,6,'#67ddb1','Push your luck against the dealer.','Hit to draw or stand to keep your hand. Beat the dealer’s total without exceeding 21. Aces count as 1 or 11.'],
@@ -38,6 +39,7 @@ function cover(g) {
         outlier:tile(70,58,-9,'A')+tile(120,48,0,'Z','#bafd86')+tile(170,58,9,'A'),
         orbit:'<g transform="rotate(-22 120 55)"><ellipse cx="120" cy="55" rx="90" ry="28" fill="none"/><circle cx="120" cy="55" r="36" fill="#262543"/><circle cx="192" cy="38" r="15" fill="#ff8d8d"/></g>',
         vault:'<rect x="61" y="14" width="118" height="82" rx="12" fill="#9ca4e4"/><circle cx="120" cy="55" r="32" fill="#fff2bd"/><path d="M96 55h48M120 31v48"/><circle cx="120" cy="55" r="12" fill="#ff974d"/>',
+        isles:'<path fill="#fff5c2" d="M26 79l18-25 46-8 23 21-18 24-49 3Z M135 53l22-23 42 9 13 21-41 9Z"/><path fill="none" stroke-dasharray="4 7" d="M72 69q52-66 97-19"/><path d="M62 72V12l43 13-43 15" fill="#fe6390"/><path fill="#fed850" d="M173 53V8l33 11-33 14"/>',
         frontier:'<path fill="#944bf7" d="M39 98L97 25l54 73Z"/><path fill="#53d6bd" d="M98 98l51-63 46 63Z"/><path fill="white" d="M72 57l25-32 22 30-17-5-10 13-6-12Z"/><path fill="#ff5388" d="M149 36V6l34 10-34 9"/>',
         drawguess:'<g transform="rotate(-30 120 55)"><path fill="#ff6194" d="M35 55l36-17h120v34H71Z"/><path fill="#fff0ba" d="M35 55l36-17v34Z"/><path fill="#ffe54e" d="M76 38h83v34H76Z"/><path d="M76 55h83"/></g>',
         trivia:tile(95,58,-14,'!','#ffdd45')+tile(145,49,14,'?'),
@@ -99,6 +101,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         const id = event.target.closest('.box')?.dataset.id;
         if (!id) return;
         selected = catalog.find(g=>g.id===id);
+        if (id==='weave' || id==='links') loadWordList().catch(()=>{});
         byId('details').innerHTML = cover(selected)+`<small>${selected.category} · ${range(selected)} players</small><h2>${selected.title}</h2><p>${selected.rules}</p>`;
         refreshLibrary();
         byId('preview').showModal();

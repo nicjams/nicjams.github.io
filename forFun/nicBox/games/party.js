@@ -98,7 +98,7 @@ class PartyGame extends ArcadeGame {
             value=value.trim();
             if (s.kind==='outlier') {
                 value=value.toUpperCase();
-                if (!houseWords.has(value)||!value.startsWith(s.prompt.at(-1))) return this.feedback(id,'Try another 3–7 letter word with the required initial.');
+                if (value.length>7||!houseWords.has(value)||!value.startsWith(s.prompt.at(-1))) return this.feedback(id,'Try another 3–7 letter word with the required initial.');
             }
             if (s.kind==='decoy' && normalized(value)===normalized(this.house)) return this.feedback(id,'That answer is taken. Try another.');
         }

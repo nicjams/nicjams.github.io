@@ -159,6 +159,20 @@ function listenForGameChanges() {
         const ticket = ++version;
         const room = (await roomRef.once('value')).val();
         if (!room || ticket !== version) return;
+        if (room.state==='playing' && ['weave','links'].includes(room.game) && room.roster?.includes(myPlayerId)) {
+            try {
+                await loadWordList();
+            } catch {
+                if (ticket!==version) return;
+                closeLibrary();
+                showWaitingScreen();
+                byId('waiting-message').innerHTML='Dictionary unavailable. <button class="btn btn-primary">Retry</button>';
+                byId('waiting-message').querySelector('button').onclick=syncScreen;
+                return;
+            }
+            if (ticket!==version) return;
+        }
+        hostRevision=room.revision;
         changeScreen(room.state,room.game,room.roster);
         hostScreenChanged(room);
     }
@@ -189,6 +203,11 @@ function showControllerForGame(gameName) {
     delete body.dataset.round;
 
     switch (gameName) {
+        case 'weave':
+        case 'links':
+        case 'isles':
+            setupTableController(body,gameName);
+            break;
         case 'trivia':
             setupTriviaController(body);
             break;

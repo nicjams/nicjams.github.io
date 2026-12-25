@@ -182,8 +182,26 @@ function showGamePicker() {
 async function selectGame(game) {
     if (!currentRoom || launching || !fits(game)) return;
     launching = true;
-    stopGame();
     refreshLibrary();
+    if (['links','weave','outlier'].includes(game.id)) {
+        try {
+            await loadWordList();
+        } catch {
+            launching=false;
+            byId('preview').close();
+            showToast('Dictionary unavailable. Check your connection and try again.');
+            getRoomRef(currentRoom).update({hostRequest:null,hostError:{revision,message:'Dictionary unavailable. Please retry.'}});
+            refreshLibrary();
+            return;
+        }
+        if (!fits(game)) {
+            launching=false;
+            refreshLibrary();
+            getRoomRef(currentRoom).update({hostRequest:null,hostError:{revision,message:'Player count changed.'}});
+            return;
+        }
+    }
+    stopGame();
     const roster = party();
     const update = {gameState:null, game:game.id, ...transition('playing'), roster:Object.keys(roster),active:{}};
     for (const [id,p] of Object.entries(roster)) {
@@ -199,7 +217,7 @@ async function selectGame(game) {
         renderScoreboard();
         const area = byId('game-area');
         area.replaceChildren();
-        const Game = {trivia:TriviaGame,war:WarGame,blackjack:BlackjackGame,
+        const Game = {weave:WeaveRace,links:LetterTrails,isles:BannerIsles,trivia:TriviaGame,war:WarGame,blackjack:BlackjackGame,
             checkers:CheckersGame,drawguess:DrawGuessGame,wingspan:WingspanGame}[game.id] || (partyKinds.includes(game.id) ? PartyGame : ArcadeGame);
         currentGame = new Game(currentRoom, roster, area, game);
     } catch (error) {
