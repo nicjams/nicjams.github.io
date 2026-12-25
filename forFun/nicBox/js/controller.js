@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('room-input').value = room.toUpperCase();
     }
 
+    if (room && /^[A-Z2-9]{6}$/i.test(room)) resumeSeat(room.toUpperCase());
+
     // Avatar picker
     document.querySelectorAll('.avatar-option').forEach(opt => {
         opt.addEventListener('click', () => {
@@ -43,8 +45,8 @@ async function handleJoin() {
     const avatar = document.querySelector('.avatar-option.selected')?.dataset.avatar || '😀';
 
     // Validate
-    if (!roomCode || roomCode.length !== 4) {
-        showJoinError('Enter a 4-character room code');
+    if (!/^[A-Z2-9]{6}$/.test(roomCode)) {
+        showJoinError('Enter a 6-character room code');
         return;
     }
     if (!playerName) {
@@ -53,6 +55,9 @@ async function handleJoin() {
     }
 
     const btn = document.getElementById('btn-join');
+    if (btn.disabled) return;
+    await resumeSeat(roomCode);
+    if (myPlayerId) return;
     btn.disabled = true;
     btn.textContent = 'Joining...';
 
@@ -62,6 +67,9 @@ async function handleJoin() {
         myPlayerId = result.playerId;
         myIsHost = result.isHost;
         myPlayerData = { name: playerName, avatar, color: result.color, isHost: myIsHost };
+
+        history.replaceState(null,'','?room='+roomCode);
+        try { sessionStorage.setItem('seat:'+roomCode,myPlayerId); } catch {}
 
         // Set up presence
         setupPresence(roomCode, result.playerId);
@@ -80,6 +88,33 @@ async function handleJoin() {
     }
 }
 
+async function resumeSeat(code) {
+    const btn = document.getElementById('btn-join');
+    try {
+        const seat = sessionStorage.getItem('seat:'+code);
+        if (!seat) return;
+        btn.disabled = true;
+        if (await seatIdentity() !== seat) return;
+        const room = (await getRoomRef(code).once('value')).val();
+        if (!room?.players?.[seat] || room.closedAt) return;
+        myRoom = code;
+        myPlayerId = seat;
+        myPlayerData = room.players[seat];
+        myIsHost = myPlayerData.isHost;
+        setupPresence(code,seat);
+        showWaitingScreen();
+        listenForGameChanges();
+    } catch (err) { console.warn(err); }
+    finally { btn.disabled = false; }
+}
+
+const subscriptions = [];
+function watchGame(path, callback) {
+    const ref = getRoomRef(myRoom).child(path);
+    ref.on('value',callback);
+    subscriptions.push(()=>ref.off('value',callback));
+}
+
 function showJoinError(msg) {
     const el = document.getElementById('join-error');
     el.textContent = msg;
@@ -88,6 +123,8 @@ function showJoinError(msg) {
 }
 
 function showWaitingScreen() {
+    document.getElementById('controller-screen').style.display = 'none';
+    document.getElementById('waiting-message').textContent = 'Room '+myRoom+' · Waiting for the TV to start a game';
     document.getElementById('join-screen').style.display = 'none';
     document.getElementById('waiting-screen').style.display = 'flex';
 
@@ -102,28 +139,33 @@ function showWaitingScreen() {
 function listenForGameChanges() {
     const roomRef = getRoomRef(myRoom);
 
-    // Listen for state changes
-    roomRef.child('state').on('value', (snapshot) => {
+    roomRef.child('host').on('value', snap=>{
+        myIsHost = snap.val()===myPlayerId;
+        document.getElementById('role-badge').textContent = myIsHost?'★ Host':'Player';
+    });
+    let version = 0;
+    roomRef.child('state').on('value', async snapshot => {
+        const ticket = ++version;
+        subscriptions.splice(0).forEach(stop=>stop());
+        document.getElementById('controller-body').replaceChildren();
         const state = snapshot.val();
         if (state === 'playing') {
-            // Check which game
-            roomRef.child('game').once('value', (gs) => {
-                const game = gs.val();
-                showControllerForGame(game);
-            });
-        } else if (state === 'lobby' || state === 'picking') {
-            showWaitingScreen();
-            document.getElementById('controller-screen').style.display = 'none';
-        } else if (state === 'results') {
-            showResultsOnPhone();
-        }
+            const room = (await roomRef.once('value')).val();
+            if (ticket !== version) return;
+            if (room.roster?.includes(myPlayerId)) showControllerForGame(room.game);
+            else {
+                showWaitingScreen();
+                document.getElementById('waiting-message').textContent = 'Game in progress. You’re in for the next one!';
+            }
+        } else if (state === 'results') showResultsOnPhone();
+        else showWaitingScreen();
     });
 
     // Listen for score changes
     roomRef.child(`players/${myPlayerId}/score`).on('value', (snapshot) => {
         const score = snapshot.val() || 0;
         const el = document.getElementById('ctrl-score');
-        if (el) el.innerHTML = `Score: <strong>${score}</strong>`;
+        if (el) el.innerHTML = `Score: <strong>${Number(score)}</strong>`;
     });
 }
 
@@ -138,6 +180,7 @@ function showControllerForGame(gameName) {
 
     const body = document.getElementById('controller-body');
     body.innerHTML = '';
+    delete body.dataset.round;
 
     switch (gameName) {
         case 'trivia':
@@ -159,10 +202,8 @@ function showControllerForGame(gameName) {
             setupWingspanController(body);
             break;
         default:
-            body.innerHTML = `
-                <span style="font-size: 3rem;">🎮</span>
-                <p style="color: var(--text-secondary);">Watch the TV screen!</p>
-            `;
+            if (partyKinds.includes(gameName)) setupPartyController(body);
+            else setupArcadeController(body);
     }
 }
 
@@ -171,7 +212,7 @@ function showControllerForGame(gameName) {
 function setupTriviaController(container) {
     container.innerHTML = `
         <p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center;">
-            Look at the TV for the question!
+            <strong id="question">Ready?</strong>
         </p>
         <div class="phone-trivia-grid" id="phone-answers">
             <button class="phone-trivia-btn a" onclick="submitTriviaAnswer(0)">A</button>
@@ -183,14 +224,18 @@ function setupTriviaController(container) {
     `;
 
     // Listen for new questions to reset buttons
-    getRoomRef(myRoom).child('gameState/currentQuestion').on('value', (snapshot) => {
+    watchGame('gameState/quiz', (snapshot) => {
         if (snapshot.val() !== null) {
+            const quiz = snapshot.val();
+            document.getElementById('question').textContent = quiz.question;
+            container.dataset.index = quiz.index;
+            container.querySelectorAll('button').forEach((b,i)=>b.textContent='ABCD'[i]+'. '+quiz.answers[i]);
             resetTriviaButtons();
         }
     });
 
     // Listen for answer reveals
-    getRoomRef(myRoom).child('gameState/revealAnswer').on('value', (snapshot) => {
+    watchGame('gameState/revealAnswer', (snapshot) => {
         const correctIndex = snapshot.val();
         if (correctIndex !== null) {
             revealCorrectOnPhone(correctIndex);
@@ -200,12 +245,12 @@ function setupTriviaController(container) {
 
 function submitTriviaAnswer(answerIndex) {
     const buttons = document.querySelectorAll('.phone-trivia-btn');
-    buttons.forEach(b => b.classList.add('answered'));
+    buttons.forEach(b => { b.disabled=true; b.classList.add('answered'); });
     buttons[answerIndex].classList.add('selected-answer');
 
     // Send answer to Firebase
     playerAction(myRoom, myPlayerId, {
-        type: 'trivia_answer',
+        type: 'trivia_answer', index: Number(document.getElementById('controller-body').dataset.index),
         answer: answerIndex,
         timestamp: Date.now()
     });
@@ -223,7 +268,8 @@ function resetTriviaButtons() {
     const buttons = document.querySelectorAll('.phone-trivia-btn');
     buttons.forEach(b => {
         b.classList.remove('answered', 'selected-answer');
-        b.style.opacity = '1';
+        b.style.cssText = '';
+        b.disabled = false;
     });
     const status = document.getElementById('answer-status');
     if (status) {
@@ -234,6 +280,7 @@ function resetTriviaButtons() {
 function revealCorrectOnPhone(correctIndex) {
     const buttons = document.querySelectorAll('.phone-trivia-btn');
     buttons.forEach((b, i) => {
+        b.disabled = true;
         if (i === correctIndex) {
             b.style.background = 'var(--neon-green)';
             b.style.color = '#0a0a1a';
@@ -255,8 +302,14 @@ function setupWarController(container) {
     `;
 
     // Listen for turn state
-    getRoomRef(myRoom).child('gameState/phase').on('value', (snapshot) => {
-        const phase = snapshot.val();
+    watchGame('gameState', (snapshot) => {
+        const {phase, round, cards, pot} = snapshot.val() || {};
+        if (container.dataset.round === String(round) && phase === 'waiting') return;
+        container.dataset.round = round;
+        const card = cards?.[myPlayerId];
+        document.getElementById('war-card-display').innerHTML = card
+            ? '<div class="playing-card face-up">'+escapeHtml(card)+'</div>'
+            : '<p>Round '+Number(round)+' · '+Number(pot)+' points at stake</p><div class="playing-card face-down"></div>';
         const playBtn = document.getElementById('war-play-btn');
         if (playBtn) {
             if (phase === 'waiting') {
@@ -272,7 +325,7 @@ function setupWarController(container) {
 
 function playWarCard() {
     playerAction(myRoom, myPlayerId, {
-        type: 'war_play',
+        type: 'war_play', round: Number(document.getElementById('controller-body').dataset.round),
         timestamp: Date.now()
     });
 
@@ -287,6 +340,7 @@ function playWarCard() {
 
 function setupCheckersController(container) {
     container.innerHTML = `
+        <div id="mini-board"></div>
         <p id="checkers-turn-msg" style="color: var(--text-secondary); text-align: center;">
             Watch the TV screen for the board
         </p>
@@ -294,13 +348,33 @@ function setupCheckersController(container) {
     `;
 
     // Listen for available moves and turn
-    getRoomRef(myRoom).child('gameState').on('value', (snapshot) => {
+    watchGame('gameState', (snapshot) => {
         const state = snapshot.val();
         if (!state) return;
 
         const turnMsg = document.getElementById('checkers-turn-msg');
         const movesContainer = document.getElementById('checkers-moves');
 
+        if (!state.board) return;
+        const board = document.getElementById('mini-board');
+        const moves = state.currentTurn === myPlayerId ? Object.values(state.availableMoves || {}) : [];
+        container.dataset.turn = state.turn;
+        const draw = from=>{
+            board.replaceChildren();
+            state.board.flat().forEach((piece,i)=>{
+                const key = 'ABCDEFGH'[i%8]+(8-Math.floor(i/8));
+                const button = document.createElement('button');
+                button.textContent = ['','●','●','♛','♛'][piece];
+                button.className = 'piece'+piece;
+                button.ariaLabel = key;
+                const target = moves.findIndex(m=>m.from===from && m.to===key);
+                button.disabled = target<0 && !moves.some(m=>m.from===key);
+                if (target>=0) button.textContent='◎';
+                button.onclick = ()=>target>=0 ? playCheckersMove(target) : draw(key);
+                board.append(button);
+            });
+        };
+        draw();
         if (state.currentTurn === myPlayerId) {
             turnMsg.innerHTML = '<span class="your-turn-indicator">YOUR TURN!</span>';
 
@@ -309,7 +383,7 @@ function setupCheckersController(container) {
                 const moves = Object.values(state.availableMoves);
                 movesContainer.innerHTML = moves.map((move, i) => `
                     <button class="phone-move-btn" onclick="playCheckersMove(${i})">
-                        ${move.from} → ${move.to} ${move.capture ? '(capture!)' : ''}
+                        ${escapeHtml(move.from)} → ${escapeHtml(move.to)} ${move.capture ? '(capture!)' : ''}
                     </button>
                 `).join('');
             }
@@ -322,7 +396,7 @@ function setupCheckersController(container) {
 
 function playCheckersMove(moveIndex) {
     playerAction(myRoom, myPlayerId, {
-        type: 'checkers_move',
+        type: 'checkers_move', turn: Number(document.getElementById('controller-body').dataset.turn),
         moveIndex: moveIndex,
         timestamp: Date.now()
     });
@@ -352,7 +426,7 @@ function setupBlackjackController(container) {
     `;
 
     // Listen for phase & active player
-    getRoomRef(myRoom).child('gameState').on('value', (snapshot) => {
+    watchGame('gameState', (snapshot) => {
         const state = snapshot.val();
         if (!state) return;
 
@@ -362,6 +436,12 @@ function setupBlackjackController(container) {
 
         if (!statusEl || !hitBtn || !standBtn) return;
 
+        const mine = state.hands?.[myPlayerId];
+        if (mine) {
+            document.getElementById('bj-phone-total').textContent = mine.total;
+            document.getElementById('bj-phone-cards').innerHTML = mine.cards.map(c=>
+                `<div class="playing-card face-up ${/[♥♦]/.test(c)?'red':''}">${escapeHtml(c)}</div>`).join('');
+        }
         if (state.phase === 'playerTurn' && state.activePlayer === myPlayerId) {
             statusEl.innerHTML = '<span class="your-turn-indicator">YOUR TURN!</span>';
             hitBtn.disabled = false;
@@ -496,17 +576,17 @@ function setupDrawGuessController(container) {
     }
 
     // Enter key for guesses
-    setTimeout(() => {
+    {
         const guessInput = document.getElementById('dg-guess-input');
         if (guessInput) {
             guessInput.addEventListener('keyup', (e) => {
                 if (e.key === 'Enter') dgSubmitGuess();
             });
         }
-    }, 100);
+    }
 
     // Listen for game state to know if we're the drawer
-    getRoomRef(myRoom).child('gameState').on('value', (snapshot) => {
+    watchGame('gameState', (snapshot) => {
         const state = snapshot.val();
         if (!state) return;
 
@@ -527,7 +607,7 @@ function setupDrawGuessController(container) {
                 if (!dgCanvasSetup) {
                     dgCanvasSetup = true;
                     dgStrokeIndex = 0;
-                    initDrawCanvas();
+                    initDrawCanvas(state.drawing);
                 }
             } else {
                 roleEl.innerHTML = '🤔 <strong>Guess what\'s being drawn!</strong>';
@@ -536,7 +616,7 @@ function setupDrawGuessController(container) {
                 dgCanvasSetup = false;
             }
         } else if (state.phase === 'reveal') {
-            roleEl.innerHTML = `The word was: <strong style="color:var(--neon-green);">${state.revealedWord || ''}</strong>`;
+            roleEl.innerHTML = `The word was: <strong style="color:var(--neon-green);">${escapeHtml(state.revealedWord || '')}</strong>`;
             drawerUI.style.display = 'none';
             guesserUI.style.display = 'none';
             dgCanvasSetup = false;
@@ -544,7 +624,7 @@ function setupDrawGuessController(container) {
     });
 }
 
-function initDrawCanvas() {
+function initDrawCanvas(drawing) {
     const canvas = document.getElementById('dg-phone-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -553,8 +633,15 @@ function initDrawCanvas() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Clear previous drawing data in Firebase
-    getRoomRef(myRoom).child('gameState/drawing').set({ strokes: {} });
+    for (const stroke of Object.values(drawing?.strokes || {})) {
+        ctx.beginPath();
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = stroke.width;
+        Object.values(stroke.points || {}).forEach(p=>ctx.lineTo(p.x*canvas.width,p.y*canvas.height));
+        ctx.stroke();
+    }
+    if (canvas.dataset.bound) return;
+    canvas.dataset.bound = 'yes';
 
     const getPos = (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -604,16 +691,7 @@ function initDrawCanvas() {
         dgIsDrawing = false;
 
         // Push stroke to Firebase
-        const strokeKey = `s${dgStrokeIndex++}`;
-        const strokeData = {
-            color: dgCurrentStroke.color,
-            width: dgCurrentStroke.width,
-            points: {}
-        };
-        dgCurrentStroke.points.forEach((p, i) => {
-            strokeData.points[`p${i}`] = p;
-        });
-        getRoomRef(myRoom).child(`gameState/drawing/strokes/${strokeKey}`).set(strokeData);
+        getRoomRef(myRoom).child('gameState/drawing/strokes').push(dgCurrentStroke);
         dgCurrentStroke = null;
     };
 
@@ -644,10 +722,8 @@ function dgClearCanvas() {
     dgStrokeIndex = 0;
 
     // Clear in Firebase
-    getRoomRef(myRoom).child('gameState/drawing').set({ strokes: {}, clear: true });
-    setTimeout(() => {
-        getRoomRef(myRoom).child('gameState/drawing/clear').remove();
-    }, 500);
+    getRoomRef(myRoom).child('gameState/drawing').set(null);
+
 }
 
 function dgSubmitGuess() {
@@ -810,7 +886,7 @@ function setupWingspanController(container) {
     }
 
     // Single gameState listener
-    getRoomRef(myRoom).child('gameState').on('value', (snap) => {
+    watchGame('gameState', (snap) => {
         wsCurrentState = snap.val() || {};
         wsRenderController();
     });
@@ -831,10 +907,12 @@ function wsRenderController() {
     const food = state.food || {};
 
     // Supply display (always visible when we have data)
-    if (state.food) {
+    supplyEl.replaceChildren();
+    summaryEl.style.display='none';
+    if (isMyTurn && state.food) {
         supplyEl.innerHTML = WS_C_FOOD_TYPES.map(t => `
             <span class="ws-food-pill" title="${WS_C_FOOD_NAME[t]}">
-                ${WS_C_FOOD_EMOJI[t]} ×${food[t] || 0}
+                ${WS_C_FOOD_EMOJI[t]} ×${Number(food[t] || 0)}
             </span>
         `).join('');
     }
@@ -842,7 +920,7 @@ function wsRenderController() {
     // Status line
     if (isMyTurn) {
         statusEl.className = 'status-badge';
-        statusEl.innerHTML = `<span class="your-turn-indicator">YOUR TURN · ${state.actionsLeft || 0} LEFT</span>`;
+        statusEl.innerHTML = `<span class="your-turn-indicator">YOUR TURN · ${Number(state.actionsLeft || 0)} LEFT</span>`;
     } else if (state.activePlayer) {
         statusEl.className = 'status-badge waiting';
         statusEl.textContent = `Round ${state.round || 1} — someone else is acting…`;
@@ -863,7 +941,10 @@ function wsRenderController() {
 
     // Live-update summary (what each action would yield)
     const boardCounts = state.boardCounts || null; // optional; TV could push
-    summaryEl.style.display = 'none'; // keep simple; remove if not used
+    if (boardCounts) {
+        summaryEl.style.display = 'block';
+        summaryEl.textContent = 'This turn · +'+(1+boardCounts.forest)+' food, up to '+(1+boardCounts.grassland)+' eggs or +'+(1+boardCounts.wetland)+' cards';
+    }
 
     // If we already selected "play" show the hand. Otherwise hide.
     if (wsSelectedCardId === null && handEl && handEl.dataset.mode !== 'hand') {

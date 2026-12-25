@@ -6,114 +6,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>nicBox — Party Games</title>
     <meta name="description"
-        content="Jackbox-style party game platform. Play trivia, card games, and board games with friends.">
+        content="Browse 18 party games. Scan a room code to play with your phone.">
     <link rel="stylesheet" href="css/style.css">
 
     <!-- Firebase SDK (compat v9) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
     <!-- QR Code library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.1/qrcode.min.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <link rel="stylesheet" href="css/arcade.css">
 </head>
 
 <body>
     <div class="bg-gradient"></div>
 
-    <!-- ═══ LOBBY SCREEN ═══ -->
-    <div id="lobby-screen" class="screen">
-        <div class="flex-col" style="gap: 8px;">
-            <h1 class="logo">nicBox</h1>
-            <p class="logo-subtitle">party games</p>
-        </div>
-
-        <div class="room-code-display mt-lg">
-            <div class="flex-col" style="gap: 4px;">
-                <span class="room-code-label">Room Code</span>
-                <span id="room-code" class="room-code">----</span>
+    <main id="lobby-screen" class="screen">
+        <div class="shell">
+            <header class="mast"><h1>nic<span>Box</span></h1><a href="join.html">Join a room ↗</a></header>
+            <div class="layout">
+                <aside>
+                    <h2>Join with your phone</h2>
+                    <div id="qr" aria-label="Scan to join"></div>
+                    <div id="room-code">····</div>
+                    <a id="join-url" href="join.html" target="_blank" rel="noopener">Connecting…</a>
+                    <button id="copy" disabled>Copy invite link</button>
+                    <h3 id="count">Players · 0</h3>
+                    <div id="lobby-players"></div>
+                    <p id="lobby-waiting">Scan the code to take a seat.</p>
+                </aside>
+                <section>
+                    <div class="line"><h2>Game library</h2>
+                    <input type="search" id="search" placeholder="Search games" aria-label="Search games"></div>
+                    <nav id="filters" aria-label="Categories"></nav>
+                    <div class="line"><span id="total" aria-live="polite"></span>
+                    <label><input type="checkbox" id="fits"> Fits our group</label></div>
+                    <div id="library"></div>
+                </section>
             </div>
         </div>
-
-        <div class="qr-container mt-md" id="qr-container">
-            <canvas id="qr-canvas"></canvas>
-        </div>
-        <p class="mt-sm" style="font-size: 0.8rem; color: var(--text-muted);">
-            Scan to join on your phone
-        </p>
-
-        <div id="lobby-players" class="players-grid mt-lg"></div>
-
-        <p id="lobby-waiting" class="mt-md" style="color: var(--text-secondary);">
-            Waiting for players to join<span class="waiting-dots"></span>
-        </p>
-
-        <button id="btn-start-game" class="btn btn-primary btn-lg mt-lg" style="display: none;"
-            onclick="showGamePicker()">
-            🎮 Pick a Game
-        </button>
-    </div>
-
-    <!-- ═══ GAME PICKER SCREEN ═══ -->
-    <div id="picker-screen" class="screen hidden">
-        <h2
-            style="font-family: 'Press Start 2P', monospace; font-size: clamp(0.8rem, 2.5vw, 1.2rem); margin-bottom: var(--space-sm);">
-            Choose Your Game
-        </h2>
-        <p style="color: var(--text-secondary); margin-bottom: var(--space-lg);">
-            The host picks — everyone plays!
-        </p>
-
-        <div class="games-grid">
-            <div class="game-card" data-color="pink" onclick="selectGame('trivia')">
-                <span class="game-icon">🧠</span>
-                <h3 class="game-title">Trivia<br>Showdown</h3>
-                <p class="game-desc">Answer questions before the clock runs out. Fastest correct answer wins!</p>
-                <p class="game-players">2-8 players</p>
-            </div>
-
-            <div class="game-card" data-color="blue" onclick="selectGame('war')">
-                <span class="game-icon">⚔️</span>
-                <h3 class="game-title">Card<br>War</h3>
-                <p class="game-desc">Classic card game of War. Highest card wins the round!</p>
-                <p class="game-players">2-4 players</p>
-            </div>
-
-            <div class="game-card" data-color="blue" onclick="selectGame('blackjack')">
-                <span class="game-icon">🃏</span>
-                <h3 class="game-title">Blackjack</h3>
-                <p class="game-desc">Beat the dealer! Hit or stand — get as close to 21 as you can.</p>
-                <p class="game-players">1-6 players</p>
-            </div>
-
-            <div class="game-card" data-color="warm" onclick="selectGame('checkers')">
-                <span class="game-icon">🏁</span>
-                <h3 class="game-title">Checkers</h3>
-                <p class="game-desc">Classic checkers on the big screen. Move pieces from your phone!</p>
-                <p class="game-players">2 players</p>
-            </div>
-
-            <div class="game-card" data-color="purple" onclick="selectGame('drawguess')">
-                <span class="game-icon">🎨</span>
-                <h3 class="game-title">Draw &<br>Guess</h3>
-                <p class="game-desc">One player draws on their phone, everyone else guesses. Like Pictionary!</p>
-                <p class="game-players">3-8 players</p>
-            </div>
-
-            <div class="game-card" data-color="green" onclick="selectGame('wingspan')">
-                <span class="game-icon">🐦</span>
-                <h3 class="game-title">Wingspan</h3>
-                <p class="game-desc">Build a bird sanctuary across forests, grasslands, and wetlands. Lay eggs, gain food, score points!</p>
-                <p class="game-players">2-5 players</p>
-            </div>
-        </div>
-
-        <button class="btn btn-ghost mt-lg" onclick="backToLobby()">← Back to Lobby</button>
-    </div>
+    </main>
+    <dialog id="preview"><button id="close" aria-label="Close">×</button><div id="details"></div>
+        <button id="launch" class="btn btn-primary">Play</button>
+    </dialog>
 
     <!-- ═══ GAME SCREEN ═══ -->
     <div id="game-screen" class="screen hidden">
         <div class="game-header">
             <span id="game-name" class="game-name"></span>
+            <small id="game-code"></small>
             <div id="scoreboard" class="scoreboard"></div>
             <button class="btn btn-ghost btn-sm" onclick="endGame()">✕ End</button>
         </div>
@@ -127,8 +69,8 @@
         <div id="results-podium" class="results-podium"></div>
         <div id="results-list" class="mt-lg"></div>
         <div class="mt-xl" style="display: flex; gap: var(--space-md);">
-            <button class="btn btn-primary" onclick="showGamePicker()">Play Again</button>
-            <button class="btn btn-ghost" onclick="backToLobby()">Back to Lobby</button>
+            <button class="btn btn-primary" onclick="showGamePicker()">Game library</button>
+
         </div>
     </div>
 
@@ -137,6 +79,7 @@
 
     <!-- Scripts -->
     <script src="js/firebase-config.js"></script>
+    <script src="js/library.js"></script>
     <script src="js/lobby.js"></script>
     <script src="games/trivia.js"></script>
     <script src="games/war.js"></script>
@@ -144,6 +87,9 @@
     <script src="games/checkers.js"></script>
     <script src="games/drawguess.js"></script>
     <script src="games/wingspan.js"></script>
+    <script src="games/words.js"></script>
+    <script src="games/arcade.js"></script>
+    <script src="games/party.js"></script>
 </body>
 
 </html>

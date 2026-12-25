@@ -108,6 +108,7 @@ class DrawGuessGame {
         this.guessedPlayers = {};
         this.clearCanvas();
         this.timeLeft = 60;
+        this.revealed = false;
 
         document.getElementById('dg-round').textContent = `Round ${this.round} / ${this.totalRounds}`;
         document.getElementById('dg-guesses').innerHTML = '';
@@ -120,7 +121,7 @@ class DrawGuessGame {
         `;
 
         document.getElementById('dg-drawer-label').innerHTML = `
-            ${drawer.avatar} <span style="color:${drawer.color};font-weight:700;">${drawer.name}</span> is drawing!
+            ${drawer.avatar} <span style="color:${drawer.color};font-weight:700;">${escapeHtml(drawer.name)}</span> is drawing!
         `;
 
         // Push state to Firebase
@@ -171,7 +172,7 @@ class DrawGuessGame {
         // Listen for incremental strokes
         drawingRef.on('value', (snapshot) => {
             const data = snapshot.val();
-            if (!data) return;
+            if (!data) return this.clearCanvas();
 
             // Full redraw from stroke data
             this.ctx.fillStyle = '#ffffff';
@@ -220,6 +221,7 @@ class DrawGuessGame {
     }
 
     handleGuess(playerId, guess) {
+        if (this.revealed || !this.players[playerId] || typeof guess !== "string") return;
         const drawerId = this.playerIds[this.currentDrawerIndex];
         if (playerId === drawerId) return; // drawer can't guess
         if (this.guessedPlayers[playerId]) return; // already guessed correctly
@@ -233,7 +235,7 @@ class DrawGuessGame {
         const guessEl = document.createElement('div');
         guessEl.className = `dg-guess-item ${correct ? 'correct' : ''}`;
         guessEl.innerHTML = `
-            <span style="color:${player.color};font-weight:600;">${player.name}:</span>
+            <span style="color:${player.color};font-weight:600;">${escapeHtml(player.name)}:</span>
             ${correct ? '✅ Got it!' : escapeHtml(guess)}
         `;
         feedEl.appendChild(guessEl);
@@ -265,6 +267,8 @@ class DrawGuessGame {
     }
 
     revealWord() {
+        if (this.revealed) return;
+        this.revealed = true;
         document.getElementById('dg-word-display').innerHTML = `
             <span class="dg-revealed-word">The word was: <strong>${this.currentWord}</strong></span>
         `;
@@ -275,7 +279,7 @@ class DrawGuessGame {
         });
 
         // Next round after delay
-        setTimeout(() => {
+        gameDelay(this, () => {
             getRoomRef(this.roomCode).child('gameState/actions').remove();
             this.startRound();
         }, 4000);

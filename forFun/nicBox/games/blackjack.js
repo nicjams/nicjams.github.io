@@ -152,7 +152,7 @@ class BlackjackGame {
             div.innerHTML = `
                 <div class="bj-player-info">
                     <span>${p.avatar}</span>
-                    <span style="color: ${p.color}; font-weight: 700; font-size: 0.85rem;">${p.name}</span>
+                    <span style="color: ${p.color}; font-weight: 700; font-size: 0.85rem;">${escapeHtml(p.name)}</span>
                 </div>
                 <div class="bj-hand">
                     ${hand.cards.map(c => this.renderCardHTML(c, false, true)).join('')}
@@ -221,7 +221,16 @@ class BlackjackGame {
         this.promptCurrentPlayer();
     }
 
+    syncHands() {
+        const hands = {};
+        for (const [id,hand] of Object.entries(this.playerHands)) {
+            hands[id] = {cards:hand.cards.map(c=>c.rank+c.suit),total:this.handValue(hand.cards)};
+        }
+        updateGameState(this.roomCode,{hands});
+    }
+
     promptCurrentPlayer() {
+        this.syncHands();
         // Skip players who are done
         while (this.currentPlayerTurnIndex < this.playerIds.length) {
             const pid = this.playerIds[this.currentPlayerTurnIndex];
@@ -245,7 +254,7 @@ class BlackjackGame {
         const pid = this.playerIds[this.currentPlayerTurnIndex];
         const p = this.players[pid];
 
-        this.setStatus(`${p.avatar} <span style="color:${p.color};font-weight:700;">${p.name}</span> — Hit or Stand?`);
+        this.setStatus(`${p.avatar} <span style="color:${p.color};font-weight:700;">${escapeHtml(p.name)}</span> — Hit or Stand?`);
 
         // Notify phone
         updateGameState(this.roomCode, {
@@ -262,15 +271,18 @@ class BlackjackGame {
         if (playerId !== pid) return;
 
         const hand = this.playerHands[pid];
+        if (hand.standing || hand.busted) return;
         hand.cards.push(this.drawCard());
+        this.syncHands();
         const val = this.handValue(hand.cards);
 
+        if (val >= 21) updateGameState(this.roomCode,{activePlayer:null});
         if (val > 21) {
             hand.busted = true;
             this.setStatus(`${this.players[pid].avatar} 💥 BUST! (${val})`);
             this.renderHands(false);
 
-            setTimeout(() => {
+            gameDelay(this, () => {
                 this.currentPlayerTurnIndex++;
                 this.promptCurrentPlayer();
             }, 1500);
@@ -279,7 +291,7 @@ class BlackjackGame {
             this.setStatus(`${this.players[pid].avatar} 🎯 21!`);
             this.renderHands(false);
 
-            setTimeout(() => {
+            gameDelay(this, () => {
                 this.currentPlayerTurnIndex++;
                 this.promptCurrentPlayer();
             }, 1000);
@@ -299,6 +311,7 @@ class BlackjackGame {
         if (playerId !== pid) return;
 
         const hand = this.playerHands[pid];
+        if (hand.busted || hand.standing) return;
         hand.standing = true;
 
         this.renderHands(false);
@@ -317,7 +330,7 @@ class BlackjackGame {
         // Dealer draws to 17
         const step = () => {
             return new Promise(resolve => {
-                setTimeout(() => {
+                gameDelay(this, () => {
                     if (this.handValue(this.dealerHand) < 17) {
                         this.dealerHand.push(this.drawCard());
                         this.renderHands(true);
@@ -340,11 +353,12 @@ class BlackjackGame {
             keepDrawing = await step();
         }
 
-        setTimeout(() => this.payout(), 1500);
+        gameDelay(this, () => this.payout(), 1500);
     }
 
     payout() {
         this.phase = 'payout';
+        updateGameState(this.roomCode,{phase:this.phase});
         const dealerVal = this.handValue(this.dealerHand);
         const dealerBust = dealerVal > 21;
         const results = [];
@@ -393,7 +407,7 @@ class BlackjackGame {
         this.setStatus(summaryHTML);
 
         // Next round
-        setTimeout(() => {
+        gameDelay(this, () => {
             this.startRound();
         }, 4000);
     }

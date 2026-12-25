@@ -276,7 +276,7 @@ class WingspanGame {
         this.phase = 'awaiting_action';
         this.setStatus(`🎬 Round ${this.round} — ${actions} actions each`);
         this.renderAll();
-        setTimeout(() => this.promptCurrentPlayer(), 1200);
+        gameDelay(this, () => this.promptCurrentPlayer(), 1200);
     }
 
     promptCurrentPlayer() {
@@ -294,6 +294,7 @@ class WingspanGame {
                     activePlayer: pid,
                     round: this.round,
                     actionsLeft: this.actionsLeft[pid],
+                    boardCounts: Object.fromEntries(['forest','grassland','wetland'].map(h=>[h,this.boards[pid][h].length])),
                     hand: this.boards[pid].hand,
                     food: this.boards[pid].food,
                     actions: null
@@ -309,11 +310,13 @@ class WingspanGame {
     }
 
     advanceTurn() {
+        this.phase = 'transition';
+        updateGameState(this.roomCode,{activePlayer:null});
         const pid = this.activePlayerId;
         this.actionsLeft[pid]--;
         // Next player (rotate seat)
         this.turnIndex = (this.turnIndex + 1) % this.turnOrder.length;
-        setTimeout(() => this.promptCurrentPlayer(), 900);
+        gameDelay(this, () => this.promptCurrentPlayer(), 900);
     }
 
     endRound() {
@@ -336,7 +339,7 @@ class WingspanGame {
             this.setStatus(`📜 End of round ${this.round}`);
         }
         this.renderAll();
-        setTimeout(() => this.startRound(), 3500);
+        gameDelay(this, () => this.startRound(), 3500);
     }
 
     endWingspan() {
@@ -353,7 +356,7 @@ class WingspanGame {
         renderScoreboard();
         this.setStatus('🏆 Game over!');
         this.renderAll();
-        setTimeout(() => { this.cleanup(); endGame(); }, 2500);
+        gameDelay(this, () => { this.cleanup(); endGame(); }, 2500);
     }
 
     // ── Action Handlers ───────────────────────────────────

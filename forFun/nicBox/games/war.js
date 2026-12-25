@@ -11,7 +11,8 @@ class WarGame {
         this.decks = {};
         this.currentCards = {};
         this.round = 0;
-        this.maxRounds = 15;
+        this.maxRounds = Math.min(15, Math.floor(52 / this.playerIds.length));
+        this.pot = 0;
         this.listeners = [];
 
         this.suits = ['♠', '♥', '♦', '♣'];
@@ -64,7 +65,7 @@ class WarGame {
                     </div>
                     <span style="font-size: 1.2rem;">${p.avatar}</span>
                     <span class="card-player-label" style="color: ${p.color}; font-weight: 700;">
-                        ${p.name}
+                        ${escapeHtml(p.name)}
                     </span>
                     <span id="war-deck-${pid}" style="font-size: 0.7rem; color: var(--text-muted);">
                         ${this.decks[pid].length} cards
@@ -111,6 +112,7 @@ class WarGame {
         this.playerIds.forEach(pid => {
             const cardEl = document.getElementById(`war-card-${pid}`);
             if (cardEl) {
+                cardEl.style.cssText = '';
                 cardEl.className = 'playing-card face-down';
                 cardEl.innerHTML = '<span style="font-size: 1.5rem; opacity: 0.3;">🂠</span>';
             }
@@ -118,7 +120,7 @@ class WarGame {
 
         // Update game state
         updateGameState(this.roomCode, {
-            phase: 'waiting',
+            phase: 'waiting', cards:null, pot:this.pot += this.playerIds.length*10,
             round: this.round,
             actions: null
         });
@@ -129,12 +131,12 @@ class WarGame {
 
         actionsRef.on('child_added', (snapshot) => {
             const data = snapshot.val();
-            if (data.action?.type === 'war_play' && !this.currentCards[data.playerId]) {
+            if (data.action?.type === 'war_play' && this.players[data.playerId] && data.action.round===this.round && !this.currentCards[data.playerId]) {
                 this.playerPlayed(data.playerId);
 
                 // Check if all played
                 if (Object.keys(this.currentCards).length >= this.playerIds.length) {
-                    setTimeout(() => this.revealCards(), 500);
+                    gameDelay(this, () => this.revealCards(), 500);
                 }
             }
         });
@@ -166,13 +168,13 @@ class WarGame {
     }
 
     revealCards() {
-        updateGameState(this.roomCode, { phase: 'reveal' });
+        updateGameState(this.roomCode, { phase: 'reveal', cards:Object.fromEntries(this.playerIds.map(id=>[id,this.currentCards[id].rank+this.currentCards[id].suit])) });
         document.getElementById('war-status').textContent = '';
 
         // Flip cards with animation
         let delay = 0;
         this.playerIds.forEach(pid => {
-            setTimeout(() => {
+            gameDelay(this, () => {
                 const card = this.currentCards[pid];
                 if (!card) return;
 
@@ -197,7 +199,7 @@ class WarGame {
         });
 
         // Determine winner after all reveals
-        setTimeout(() => {
+        gameDelay(this, () => {
             this.determineRoundWinner();
         }, delay + 500);
     }
@@ -227,10 +229,11 @@ class WarGame {
             resultEl.style.color = 'var(--neon-orange)';
         } else if (winnerId) {
             const winner = this.players[winnerId];
-            resultEl.innerHTML = `${winner.avatar} <span style="color: ${winner.color}">${winner.name}</span> wins the round!`;
+            resultEl.innerHTML = `${winner.avatar} <span style="color: ${winner.color}">${escapeHtml(winner.name)}</span> wins the round!`;
 
             // Award points
-            const points = Object.keys(this.currentCards).length * 10;
+            const points = this.pot;
+            this.pot = 0;
             winner.score = (winner.score || 0) + points;
             updateScoreDisplay(winnerId, winner.score);
             renderScoreboard();
@@ -244,7 +247,7 @@ class WarGame {
         }
 
         // Next round after delay
-        setTimeout(() => {
+        gameDelay(this, () => {
             this.startRound();
         }, 3000);
     }

@@ -62,7 +62,7 @@ class CheckersGame {
                      padding: 8px 16px; border-radius: 999px; background: var(--bg-glass);
                      border: 2px solid transparent; transition: all 300ms ease;">
                     <span>${p.avatar}</span>
-                    <span style="font-weight: 700; color: ${p.color};">${p.name}</span>
+                    <span style="font-weight: 700; color: ${p.color};">${escapeHtml(p.name)}</span>
                     <span style="font-size: 0.75rem; color: var(--text-muted);">(${color})</span>
                 </div>
             `;
@@ -121,13 +121,13 @@ class CheckersGame {
         }
     }
 
-    setTurn(turnIndex) {
+    setTurn(turnIndex, chain) {
         this.currentTurnIndex = turnIndex;
         const pid = this.playerIds[turnIndex];
         const player = this.players[pid];
 
         document.getElementById('turn-indicator').innerHTML =
-            `${player.avatar} <span style="color: ${player.color}; font-weight: 700;">${player.name}</span>'s turn`;
+            `${player.avatar} <span style="color: ${player.color}; font-weight: 700;">${escapeHtml(player.name)}</span>'s turn`;
 
         // Highlight active player
         this.playerIds.forEach((id, i) => {
@@ -139,7 +139,12 @@ class CheckersGame {
         });
 
         // Calculate available moves and send to Firebase
-        const moves = this.getAvailableMoves(turnIndex === 0 ? 1 : 2);
+        const moves = chain || this.getAvailableMoves(turnIndex === 0 ? 1 : 2);
+        if (!moves.length) return this.declareWinner(1-turnIndex);
+        this.turn = (this.turn || 0)+1;
+        this.container.querySelectorAll('.board-cell').forEach(cell=>{
+            cell.classList.toggle('ready', moves.some(m=>m.fromRow===+cell.dataset.row && m.fromCol===+cell.dataset.col));
+        });
         const movesList = {};
         moves.forEach((m, i) => {
             movesList[i] = {
@@ -152,7 +157,7 @@ class CheckersGame {
         this.availableMoves = moves;
 
         updateGameState(this.roomCode, {
-            currentTurn: pid,
+            currentTurn: pid, board:this.board, turn:this.turn,
             availableMoves: movesList,
             actions: null
         });
@@ -223,7 +228,7 @@ class CheckersGame {
                 const pid = data.playerId;
                 const turnPid = this.playerIds[this.currentTurnIndex];
 
-                if (pid !== turnPid) return; // Not their turn
+                if (pid !== turnPid || data.action.turn !== this.turn) return; // Not their turn
 
                 const moveIndex = data.action.moveIndex;
                 if (moveIndex >= 0 && moveIndex < this.availableMoves.length) {
@@ -236,6 +241,7 @@ class CheckersGame {
     }
 
     executeMove(move) {
+        this.availableMoves = [];
         const piece = this.board[move.fromRow][move.fromCol];
         this.board[move.fromRow][move.fromCol] = 0;
         this.board[move.toRow][move.toCol] = piece;
@@ -275,9 +281,14 @@ class CheckersGame {
         // Check win condition
         if (this.checkWin()) return;
 
+        if (move.capture && piece===this.board[move.toRow][move.toCol]) {
+            const chain = this.getAvailableMoves(this.currentTurnIndex+1)
+                .filter(m=>m.capture && m.fromRow===move.toRow && m.fromCol===move.toCol);
+            if (chain.length) return this.setTurn(this.currentTurnIndex,chain);
+        }
         // Switch turn
         const nextTurn = (this.currentTurnIndex + 1) % this.playerIds.length;
-        setTimeout(() => this.setTurn(nextTurn), 500);
+        gameDelay(this, () => this.setTurn(nextTurn), 500);
     }
 
     checkWin() {
@@ -313,11 +324,11 @@ class CheckersGame {
         updateScoreDisplay(winnerId, winner.score);
 
         document.getElementById('turn-indicator').innerHTML =
-            `🎉 ${winner.avatar} <span style="color: ${winner.color}; font-weight: 700;">${winner.name}</span> wins!`;
+            `🎉 ${winner.avatar} <span style="color: ${winner.color}; font-weight: 700;">${escapeHtml(winner.name)}</span> wins!`;
         document.getElementById('checkers-message').innerHTML =
             `<span style="color: var(--neon-green); font-size: 1.5rem;">🏆 Victory!</span>`;
 
-        setTimeout(() => {
+        gameDelay(this, () => {
             this.cleanup();
             endGame();
         }, 3000);

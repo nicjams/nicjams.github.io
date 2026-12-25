@@ -24,40 +24,37 @@ async function initLobby() {
         // Display room code
         document.getElementById('room-code').textContent = roomCode;
 
-        // Generate QR code
-        const joinUrl = getJoinUrl(roomCode);
-        console.log("Generating QR for:", joinUrl);
-
-        const qrCanvas = document.getElementById('qr-canvas');
-        if (qrCanvas && (window.QRCode || typeof QRCode !== 'undefined')) {
-            const qrLibrary = window.QRCode || QRCode;
-            await qrLibrary.toCanvas(qrCanvas, joinUrl, {
-                width: 200,
-                margin: 1,
-                color: { dark: '#000000', light: '#ffffff' }
-            });
-            console.log("QR Code generated successfully.");
-        } else {
-            console.error("QR Library not found or canvas missing.");
-            showToast("QR Code library failed to load.");
-        }
-
-        // Listen for player changes
         listenForPlayers(roomCode);
-
-        // Listen for game state changes
         listenForGameState(roomCode);
-
+        const url = new URL('join.html', location.href);
+        url.searchParams.set('room',roomCode);
+        byId('join-url').href = url.href;
+        byId('join-url').textContent = url.host + url.pathname;
+        byId('copy').disabled = false;
+        byId('copy').onclick = async ()=>{
+            try {
+                await navigator.clipboard.writeText(url.href);
+                showToast('Invite copied');
+            } catch { prompt('Copy your invite',url.href); }
+        };
+        const qr = qrcode(0,'M');
+        qr.addData(url.href);
+        qr.make();
+        byId('qr').innerHTML = qr.createSvgTag(5,20);
     } catch (err) {
-        console.error('Failed to initialize lobby:', err);
-        showToast('Failed to start. Check browser console.');
+        console.error(err);
+        if (currentRoom) {
+            byId('qr').textContent = 'Use the invite link below';
+            return;
+        }
+        byId('qr').textContent = /permission/i.test(err.message) ? 'Firebase denied room access.' :
+            'Unable to connect to Firebase. Check your connection.';
+        byId('join-url').textContent='Join another room';
+        byId('copy').disabled=false;
+        byId('copy').textContent='Retry connection';
+        byId('copy').onclick=()=>location.reload();
+        byId('lobby-waiting').textContent='You can still browse the library.';
     }
-}
-
-function getJoinUrl(roomCode) {
-    // Build the URL relative to current location
-    const base = window.location.href.replace(/index\.html$/, '').replace(/\/$/, '');
-    return `${base}/join.html?room=${roomCode}`;
 }
 
 // ─── Player Listeners ──────────────────────────────────────
@@ -67,8 +64,11 @@ function listenForPlayers(roomCode) {
 
     playersRef.on('value', (snapshot) => {
         players = snapshot.val() || {};
-        renderPlayerBubbles();
-        updateStartButton();
+        for (const p of Object.values(players)) p.avatar = escapeHtml(p.avatar);
+        if (!currentGame || currentGame.finished) {
+            renderPlayerBubbles();
+            refreshLibrary();
+        }
     });
 
     roomListeners.push({ ref: playersRef, event: 'value' });
@@ -78,7 +78,7 @@ function renderPlayerBubbles() {
     const container = document.getElementById('lobby-players');
     container.innerHTML = '';
 
-    const entries = Object.entries(players);
+    const entries = Object.entries(party());
 
     entries.forEach(([id, player], index) => {
         const bubble = document.createElement('div');
@@ -99,18 +99,11 @@ function renderPlayerBubbles() {
     // Update waiting message
     const waitingEl = document.getElementById('lobby-waiting');
     if (entries.length === 0) {
-        waitingEl.innerHTML = 'Waiting for players to join<span class="waiting-dots"></span>';
+
         waitingEl.style.display = 'block';
     } else {
         waitingEl.style.display = 'none';
     }
-}
-
-function updateStartButton() {
-    const btn = document.getElementById('btn-start-game');
-    const count = Object.keys(players).length;
-    btn.style.display = count >= 1 ? 'inline-flex' : 'none';
-    btn.textContent = `🎮 Pick a Game (${count} player${count !== 1 ? 's' : ''})`;
 }
 
 // ─── Game State Listener ───────────────────────────────────
@@ -130,7 +123,7 @@ function handleStateChange(state) {
             showScreen('lobby-screen');
             break;
         case 'picking':
-            showScreen('picker-screen');
+            showScreen('lobby-screen');
             break;
         case 'playing':
             showScreen('game-screen');
@@ -150,77 +143,55 @@ function showScreen(screenId) {
 }
 
 function showGamePicker() {
-    setRoomState(currentRoom, 'picking');
-}
-
-function backToLobby() {
-    if (currentGame && currentGame.cleanup) {
-        currentGame.cleanup();
-    }
     currentGame = null;
-    resetGameState(currentRoom);
-    setRoomState(currentRoom, 'lobby');
-    setRoomGame(currentRoom, null);
+    renderPlayerBubbles();
+    refreshLibrary();
+    getRoomRef(currentRoom).update({game:null,gameState:null,roster:null,active:null,state:'lobby'});
 }
 
-// ─── Game Selection ────────────────────────────────────────
-
-async function selectGame(gameName) {
-    // Clear any leftover game state so the new game's child_added listeners
-    // don't replay stale actions from a previous round.
-    await resetGameState(currentRoom);
-    await setRoomGame(currentRoom, gameName);
-    await setRoomState(currentRoom, 'playing');
-
-    // Update header
-    const nameMap = {
-        trivia: '🧠 Trivia Showdown',
-        war: '⚔️ Card War',
-        blackjack: '🃏 Blackjack',
-        checkers: '🏁 Checkers',
-        drawguess: '🎨 Draw & Guess'
-    };
-    document.getElementById('game-name').textContent = nameMap[gameName] || gameName;
-
-    // Render scoreboard
-    renderScoreboard();
-
-    // Start game
-    const gameArea = document.getElementById('game-area');
-    gameArea.innerHTML = '';
-
-    switch (gameName) {
-        case 'trivia':
-            currentGame = new TriviaGame(currentRoom, players, gameArea);
-            break;
-        case 'war':
-            currentGame = new WarGame(currentRoom, players, gameArea);
-            break;
-        case 'blackjack':
-            currentGame = new BlackjackGame(currentRoom, players, gameArea);
-            break;
-        case 'checkers':
-            currentGame = new CheckersGame(currentRoom, players, gameArea);
-            break;
-        case 'drawguess':
-            currentGame = new DrawGuessGame(currentRoom, players, gameArea);
-            break;
-        default:
-            gameArea.innerHTML = `
-                <div class="flex-col" style="gap: 16px;">
-                    <span style="font-size: 4rem;">🚧</span>
-                    <h3>Coming Soon!</h3>
-                    <p style="color: var(--text-secondary);">This game is still being built.</p>
-                </div>
-            `;
+async function selectGame(game) {
+    if (!currentRoom || launching || !fits(game)) return;
+    launching = true;
+    refreshLibrary();
+    const roster = party();
+    const update = {gameState:null, game:game.id, state:'playing', roster:Object.keys(roster),active:{}};
+    for (const [id,p] of Object.entries(roster)) {
+        update.active[id]=true;
+        update[`players/${id}/score`] = 0;
+        p.score = 0;
     }
+    try {
+        await getRoomRef(currentRoom).update(update);
+        byId('preview').close();
+        byId('game-name').textContent = game.title;
+        byId('game-code').textContent = 'Room '+currentRoom;
+        renderScoreboard();
+        const area = byId('game-area');
+        area.replaceChildren();
+        const Game = {trivia:TriviaGame,war:WarGame,blackjack:BlackjackGame,
+            checkers:CheckersGame,drawguess:DrawGuessGame,wingspan:WingspanGame}[game.id] || (partyKinds.includes(game.id) ? PartyGame : ArcadeGame);
+        currentGame = new Game(currentRoom, roster, area, game);
+    } catch (error) {
+        console.error(error);
+        showGamePicker();
+        byId('preview').close();
+        showToast('Could not start this game. Please retry.');
+    } finally {
+        launching = false;
+        refreshLibrary();
+    }
+}
+
+// Ignore pending animations and round transitions once their game is gone.
+function gameDelay(game, callback, delay) {
+    return setTimeout(()=>{ if (currentGame === game && !game.finished) callback(); },delay);
 }
 
 function renderScoreboard() {
     const sb = document.getElementById('scoreboard');
     sb.innerHTML = '';
 
-    Object.entries(players).forEach(([id, player]) => {
+    Object.entries(currentGame?.players || party()).forEach(([id, player]) => {
         const item = document.createElement('div');
         item.className = 'score-item';
         item.id = `score-${id}`;
@@ -247,7 +218,9 @@ function updateScoreDisplay(playerId, score) {
 // ─── End Game / Results ────────────────────────────────────
 
 function endGame() {
-    if (currentGame && currentGame.cleanup) {
+    if (!currentGame || currentGame.finished) return;
+    currentGame.finished = true;
+    if (currentGame.cleanup) {
         currentGame.cleanup();
     }
 
@@ -257,7 +230,7 @@ function endGame() {
 function showResults() {
     setRoomState(currentRoom, 'results');
 
-    const sorted = Object.entries(players)
+    const sorted = Object.entries(currentGame.players)
         .map(([id, p]) => ({ id, ...p }))
         .sort((a, b) => (b.score || 0) - (a.score || 0));
 
@@ -265,8 +238,9 @@ function showResults() {
     const podium = document.getElementById('results-podium');
     podium.innerHTML = '';
 
-    const places = ['second', 'first', 'third'];
-    const medals = ['🥈', '🥇', '🥉'];
+    const places = ['first', 'second', 'third'];
+    const medals = ['🥇', '🥈', '🥉'];
+    const rank = p => sorted.findIndex(other=>other.score===p.score);
     const order = [1, 0, 2]; // Show 2nd, 1st, 3rd
 
     order.forEach((placeIndex) => {
@@ -278,8 +252,8 @@ function showResults() {
         place.innerHTML = `
             <span style="font-size: 2rem;">${player.avatar || '😀'}</span>
             <span style="font-weight: 700;">${escapeHtml(player.name)}</span>
-            <div class="podium-bar ${places[placeIndex]}">
-                <span class="podium-rank">${medals[placeIndex]}</span>
+            <div class="podium-bar ${places[rank(player)]}">
+                <span class="podium-rank">${medals[rank(player)]}</span>
                 <span style="font-weight: 800; font-size: 1.2rem;">${player.score || 0}</span>
             </div>
         `;
@@ -291,7 +265,7 @@ function showResults() {
     list.innerHTML = sorted.map((p, i) => `
         <div style="display: flex; align-items: center; gap: 12px; padding: 8px 16px;
                     background: var(--bg-glass); border-radius: 8px; margin-bottom: 8px;">
-            <span style="font-weight: 800; color: var(--text-muted); width: 24px;">${i + 1}</span>
+            <span style="font-weight: 800; color: var(--text-muted); width: 24px;">${rank(p) + 1}</span>
             <span>${p.avatar}</span>
             <span style="flex: 1; font-weight: 600;">${escapeHtml(p.name)}</span>
             <span style="font-weight: 800; color: var(--neon-green);">${p.score || 0}</span>

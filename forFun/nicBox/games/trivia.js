@@ -151,10 +151,11 @@ class TriviaGame {
 
         const q = this.questions[this.currentQuestionIndex];
         this.answers = {};
+        this.revealed = false;
 
         // Update Firebase
         updateGameState(this.roomCode, {
-            currentQuestion: this.currentQuestionIndex,
+            quiz: {index:this.currentQuestionIndex, question:q.question, answers:q.answers},
             revealAnswer: null
         });
 
@@ -209,17 +210,17 @@ class TriviaGame {
 
         actionsRef.on('child_added', (snapshot) => {
             const data = snapshot.val();
-            if (data.action?.type === 'trivia_answer' && !this.answers[data.playerId]) {
+            if (data.action?.type === 'trivia_answer' && !this.revealed && this.players[data.playerId] && data.action.index === this.currentQuestionIndex && !this.answers[data.playerId]) {
                 this.answers[data.playerId] = {
                     answer: data.action.answer,
-                    timestamp: data.action.timestamp
+                    timestamp: data.timestamp
                 };
                 this.showPlayerAnswered(data.playerId);
 
                 // Check if all players answered
                 if (Object.keys(this.answers).length >= Object.keys(this.players).length) {
                     clearInterval(this.timer);
-                    setTimeout(() => this.revealAnswer(), 500);
+                    gameDelay(this, () => this.revealAnswer(), 500);
                 }
             }
         });
@@ -239,7 +240,7 @@ class TriviaGame {
             background: ${player.color}22; border: 1px solid ${player.color}44;
             font-size: 0.8rem; animation: playerJoin 0.3s ease forwards;
         `;
-        badge.innerHTML = `${player.avatar} ${player.name} ✓`;
+        badge.innerHTML = `${player.avatar} ${escapeHtml(player.name)} ✓`;
         tally.appendChild(badge);
 
         // Show dot on their answer
@@ -259,6 +260,8 @@ class TriviaGame {
     }
 
     revealAnswer() {
+        if (this.revealed) return;
+        this.revealed = true;
         const q = this.questions[this.currentQuestionIndex];
         const correct = q.correct;
 
@@ -296,7 +299,7 @@ class TriviaGame {
         renderScoreboard();
 
         // Clear actions for next question
-        setTimeout(() => {
+        gameDelay(this, () => {
             getRoomRef(this.roomCode).child('gameState/actions').remove();
             this.currentQuestionIndex++;
             this.showQuestion();

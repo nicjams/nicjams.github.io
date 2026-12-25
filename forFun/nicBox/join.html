@@ -3,13 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>nicBox — Controller</title>
     <meta name="description" content="Join a nicBox game from your phone.">
     <link rel="stylesheet" href="css/style.css">
 
     <!-- Firebase SDK (compat v9) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
     <style>
@@ -236,9 +237,10 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="css/arcade.css">
 </head>
 
-<body>
+<body class="phone">
     <div class="bg-gradient"></div>
 
     <!-- ═══ JOIN SCREEN ═══ -->
@@ -248,9 +250,9 @@
 
             <div class="input-group">
                 <label for="room-input">Room Code</label>
-                <input type="text" id="room-input" class="input-field" placeholder="ABCD" maxlength="4"
+                <input type="text" id="room-input" class="input-field" placeholder="ABC234" maxlength="6"
                     autocomplete="off"
-                    style="text-transform: uppercase; font-family: 'Press Start 2P', monospace; font-size: 1.5rem; letter-spacing: 6px;">
+                    style="text-transform: uppercase; font-family: 'Press Start 2P', monospace; font-size: 1.5rem; letter-spacing: 3px;">
             </div>
 
             <div class="input-group">
@@ -290,7 +292,7 @@
         <span style="font-size: 3rem;" id="my-avatar">😀</span>
         <h2 id="my-name" style="font-size: 1.2rem;">Player</h2>
         <span id="role-badge" class="status-badge success">Player</span>
-        <p class="mt-lg" style="color: var(--text-secondary); text-align: center;">
+        <p id="waiting-message" class="mt-lg" style="color: var(--text-secondary); text-align: center;">
             Waiting for the host to pick a game<span class="waiting-dots"></span>
         </p>
         <p style="font-size: 0.75rem; color: var(--text-muted);">Watch the TV screen!</p>
@@ -319,6 +321,8 @@
     <!-- Scripts -->
     <script src="js/firebase-config.js"></script>
     <script src="js/controller.js"></script>
+    <script src="games/arcade.js"></script>
+    <script src="games/party.js"></script>
 </body>
 
 </html>

@@ -17,79 +17,43 @@ const db = firebase.database();
 
 // ─── Room Management ───────────────────────────────────────────
 
+async function seatIdentity() {
+    const auth = firebase.auth();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    if (auth.currentUser) return auth.currentUser.uid;
+    return (await auth.signInAnonymously()).user.uid;
+}
+
 function generateRoomCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 4; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return code;
+    return Array.from(crypto.getRandomValues(new Uint8Array(6)), n=>chars[n%32]).join('');
 }
 
 async function createRoom() {
-    let code = generateRoomCode();
-    const roomRef = db.ref(`rooms/${code}`);
-    const snapshot = await roomRef.once('value');
-
-    // Avoid collisions
-    while (snapshot.exists()) {
-        code = generateRoomCode();
-    }
-
-    await roomRef.set({
-        code: code,
-        state: 'lobby', // lobby | picking | playing | results
-        host: null,
-        players: {},
-        game: null,
-        gameState: {},
-        createdAt: firebase.database.ServerValue.TIMESTAMP
+    const code = generateRoomCode();
+    const owner = await seatIdentity();
+    // Rules reject collisions without granting read access to unjoined rooms.
+    await getRoomRef(code).set({
+        owner, code, state:'lobby', tvConnected:true, createdAt:firebase.database.ServerValue.TIMESTAMP
     });
-
     return code;
 }
 
 async function joinRoom(roomCode, playerName, avatar) {
-    const roomRef = db.ref(`rooms/${roomCode}`);
-    const playerId = db.ref().child('players').push().key;
-    const playerColors = [
-        '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4',
-        '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F'
-    ];
-
-    // Atomic: commit host assignment + new player in one transaction, so two
-    // simultaneous joiners can't both claim host.
-    let abortReason = null;
-    const result = await roomRef.transaction((room) => {
-        if (room === null) { abortReason = 'notfound'; return; }
-        if (room.closedAt) { abortReason = 'closed'; return; }
-        if (!room.players) room.players = {};
-
-        const existingCount = Object.keys(room.players).length;
-        const isHost = existingCount === 0;
-        const color = playerColors[existingCount % playerColors.length];
-
-        room.players[playerId] = {
-            name: playerName,
-            avatar: avatar || '😀',
-            color: color,
-            isHost: isHost,
-            score: 0,
-            connected: true,
-            hand: {},
-            joinedAt: firebase.database.ServerValue.TIMESTAMP
-        };
-        if (isHost && !room.host) room.host = playerId;
-        return room;
-    });
-
-    if (!result.committed || !result.snapshot.exists()) {
-        if (abortReason === 'closed') throw new Error('Room is closed');
-        throw new Error('Room not found');
+    const playerId = await seatIdentity();
+    const ref = getRoomRef(roomCode).child('players/'+playerId);
+    const colors = ['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD','#98D8C8','#F7DC6F'];
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    try {
+        await ref.set({
+            name:playerName, avatar, color, isHost:false, score:0, connected:true,
+            joinedAt:firebase.database.ServerValue.TIMESTAMP
+        });
+    } catch (error) {
+        if (/permission/i.test(error.message)) throw new Error('Room unavailable. Check the code and TV connection.');
+        throw error;
     }
-
-    const player = result.snapshot.val().players[playerId];
-    return { playerId, isHost: player.isHost, color: player.color };
+    return {playerId,color,isHost:false};
 }
 
 function getRoomRef(roomCode) {
@@ -127,7 +91,7 @@ function setRoomGame(roomCode, gameName) {
 function playerAction(roomCode, playerId, action) {
     return db.ref(`rooms/${roomCode}/gameState/actions`).push({
         playerId: playerId,
-        action: action,
+        action: {type:'arcade',...action},
         timestamp: firebase.database.ServerValue.TIMESTAMP
     });
 }

@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && (data.child('owner').val() === auth.uid || (data.child('players').child(auth.uid).exists() && data.child('createdAt').val() > now - 86400000))",
+        ".write": "auth != null && ((data.exists() && data.child('owner').val() === auth.uid) || (!data.exists() && $code.matches(/^[A-Z2-9]{6}$/) && newData.child('owner').val() === auth.uid && newData.child('createdAt').val() === now && newData.child('state').val() === 'lobby'))",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms').child($code).child('tvConnected').val() === true && root.child('rooms').child($code).child('createdAt').val() > now - 86400000 && newData.child('score').val() === 0 && newData.child('isHost').val() === false && newData.child('joinedAt').val() === now",
+            ".validate": "newData.hasChildren(['name','avatar','color','score','connected','joinedAt','isHost']) && newData.child('name').isString() && newData.child('name').val().length <= 12 && newData.child('avatar').isString() && newData.child('avatar').val().length <= 4 && newData.child('color').isString() && newData.child('color').val().matches(/^#[0-9a-fA-F]{6}$/) && newData.child('connected').isBoolean()",
+            "connected": {
+              ".write": "auth != null && auth.uid === $uid && data.exists() && newData.isBoolean()"
+            }
+          }
+        },
+        "gameState": {
+          "actions": {
+            "$action": {
+              ".write": "auth != null && !data.exists() && newData.child('playerId').val() === auth.uid && newData.child('timestamp').val() === now && newData.child('action/type').isString() && root.child('rooms').child($code).child('active').child(auth.uid).val() === true && root.child('rooms').child($code).child('state').val() === 'playing' && root.child('rooms').child($code).child('createdAt').val() > now - 86400000"
+            }
+          },
+          "drawing": {
+            ".write": "auth != null && root.child('rooms').child($code).child('gameState/drawerId').val() === auth.uid && root.child('rooms').child($code).child('gameState/phase').val() === 'drawing' && root.child('rooms').child($code).child('state').val() === 'playing' && root.child('rooms').child($code).child('createdAt').val() > now - 86400000"
+          }
+        }
+      }
+    }
+  }
+}
