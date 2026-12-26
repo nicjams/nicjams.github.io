@@ -252,13 +252,24 @@
           </div>
           <div class="np-action-row">
             <button type="button" class="btn ghost small" id="np-btn-share">Copy Link at Time</button>
-            <a class="btn ghost small" id="np-btn-download" download>Download Original</a>
             <button type="button" class="btn ghost small" id="np-btn-add-pl">Add to Playlist</button>
             <button type="button" class="btn ghost small" id="np-btn-edit">Edit Info</button>
           </div>
         </div>
       </div>
 
+      <div class="np-controls-grid" id="np-download" hidden>
+        <div class="field-inline">
+          <label for="np-download-quality">Download Quality</label>
+          <select id="np-download-quality">
+            <option value="original">Original file</option>
+            <option value="flac">FLAC</option>
+            <option value="320k">AAC · 320 kbps</option>
+            <option value="192k">AAC · 192 kbps</option>
+          </select>
+        </div>
+        <a class="btn primary small" id="np-btn-download" download>Download</a>
+      </div>
       <div class="np-controls-grid">
         <div class="field-inline">
           <label for="np-speed">Speed</label>
@@ -448,6 +459,6 @@
     <div id="song-options"></div>
   </dialog>
   <audio playsinline id="audio-el" preload="metadata"></audio>
-  <script src="./app.js?v=13" type="module"></script>
+  <script src="./app.js?v=14" type="module"></script>
 </body>
 </html>

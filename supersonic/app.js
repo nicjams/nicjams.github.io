@@ -16,7 +16,7 @@ function setProfile(user) {
   document.getElementById('settings-logout').hidden=guest;
   if(guest)state.quality='192k';
   const manager=!!profile?.manager;
-  for(const id of ['btn-scan','settings-rescan','np-btn-edit','np-btn-download'])
+  for(const id of ['btn-scan','settings-rescan','np-btn-edit','np-download'])
     document.getElementById(id).hidden=!manager;
   for(const id of ['settings-quality','np-quality']){
     for(const opt of document.getElementById(id).options)
@@ -1095,7 +1095,11 @@ function updatePlayerUI(track, preparing = false) {
     if(november(track))npArt.append(stageArt('playing-shot'));else if(august(track))npArt.append(coverButton('playing-shot'));else while (bigArt.firstChild) npArt.appendChild(bigArt.firstChild);
     npFav.setAttribute('aria-pressed', track.starred ? 'true' : 'false');
     npFav.textContent = track.starred ? 'Favorited' : 'Favorite';
-    npDl.href = mediaUrl(`/api/download/${encodeURIComponent(track.id)}`);
+    const picker = document.getElementById('np-download-quality');
+    picker.onchange = () => {
+      npDl.href = mediaUrl(`/api/download/${encodeURIComponent(track.id)}?quality=${picker.value}`);
+    };
+    picker.onchange();
     document.getElementById('np-quality').value = state.quality;
     document.getElementById('np-speed').value = String(state.speed);
   }
