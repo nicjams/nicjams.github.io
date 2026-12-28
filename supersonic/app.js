@@ -1,3 +1,4 @@
+const songSections = {"cb4ce8e8f4fb6dfe": [[0, "Tuning"], [81, "Sound check"], [166, "Guitar tuning"], [210, "Lead-in"]], "aca9e25ef56062d6": [[0, "Opening groove"], [35, "Jam"], [173, "Guitar break"], [218, "Guitar solo"], [295, "Full band"], [368, "Vocals"], [413, "Closing jam"]], "f0050ecc681c6b12": [[0, "Intro"], [13, "Verse"], [40, "Chorus"], [58, "Guitar solo"], [121, "Verse 2"], [147, "Chorus"], [169, "Jam"], [242, "Breakdown"], [313, "Guitar lead"], [409, "Transition"]], "f3481755fe7fddef": [[0, "Intro"], [53, "Main riff"], [99, "Verse"], [121, "Chorus"], [154, "Guitar break"], [176, "Verse 2"], [196, "Chorus"], [218, "Guitar solo"], [316, "Verse 3"], [343, "Chorus"], [375, "Refrain"], [421, "Outro jam"]], "dea8e461e1fffec3": [[0, "Opening jam"], [101, "Guitar lead"], [150, "Jam"], [286, "Main riff"], [308, "Verse"], [352, "Verse 2"], [381, "Solo"], [444, "Verse 3"], [464, "Jam"], [535, "Build"], [624, "Transition to Rider"]], "44abf954e8aafd11": [[0, "Transition"], [69, "Verse"], [101, "Solo"], [216, "Jam"], [354, "Guitar lead"], [462, "Headlight verse"], [499, "Final refrain"], [566, "Applause"], [615, "Set break"]], "765dc5918d6aaca2": [[0, "Intro"], [72, "Verse"], [108, "Guitar fill"], [121, "Verse 2"], [164, "Solo"], [204, "Verse 3"], [255, "Jam"], [396, "Bridge"], [448, "Guitar solo"], [513, "Final verse"], [604, "Outro"]], "5b85dd13643be3d2": [[0, "Intro"], [87, "Opening jam"], [144, "Guitar lead"], [197, "Main theme"], [209, "Verse"], [245, "Instrumental break"], [268, "Verse"], [342, "Jam"], [368, "Vocals return"], [455, "Jam"], [526, "Wah solo"], [579, "Verse"], [607, "Guitar solo"], [803, "Final vocals"], [827, "Outro"]], "518623ac3fe609f4": [[0, "Intro"], [68, "Quiet jam"], [168, "Build"], [248, "Guitar solo"], [386, "Verse"], [438, "Chorus"], [479, "Jam"], [510, "Guitar solo"], [630, "Breakdown"], [633, "Verse 2"], [686, "Chorus"], [727, "Jam"], [880, "Verse 3"], [925, "Chorus"]], "7d18b17658d3a7c4": [[0, "Opening jam"], [79, "Groove change"], [115, "Guitar lead"], [245, "Bass break"], [296, "Jam"], [352, "Wah solo"], [388, "Full band"], [503, "Transition"]], "5f768880541f106f": [[0, "Main theme"], [39, "Instrumental"], [84, "Bass break"], [101, "Verse"], [145, "Guitar solo"], [203, "Jam"], [254, "Wah jam"]], "c8f294ae0d9fe514": [[0, "Main riff"], [43, "Verse"], [76, "Chorus"], [96, "Jam"], [164, "Verse 2"], [192, "Chorus"], [213, "Jam"], [303, "Breakdown"], [385, "Space"], [439, "Quiet guitar"], [482, "Full band"], [607, "Transition"]], "6a52c602b8a1f507": [[0, "Theme returns"], [27, "Verse"], [49, "Refrain"], [68, "Bridge"], [89, "Closing riff"], [112, "Pause"]], "d1b3195ef77ec288": [[0, "Intro"], [34, "Main groove"], [68, "Verse"], [92, "Chorus"], [107, "Guitar solo"], [261, "Breakdown"], [278, "Verse 2"], [301, "Chorus"], [328, "Jam"], [382, "Verse 3"], [421, "Guitar lead"], [547, "Jam"], [690, "Vocals return"], [716, "Chorus"], [746, "Solo"], [838, "Verse"], [857, "Final chorus"], [881, "Outro"]], "69dc802caf364f40": [[0, "Opening groove"], [122, "Verse"], [143, "Refrain"], [170, "Instrumental"], [211, "Verse 2"], [230, "Refrain"], [267, "Guitar solo"], [334, "Vocal break"], [354, "A cappella"], [410, "Applause"]], "53a201febee052e3": [[0, "Lead-in"], [20, "Intro"], [55, "Verse"], [119, "Chorus"], [160, "Guitar solo"], [187, "Verse"], [223, "Chorus"], [243, "Guitar solo"], [283, "Final verse"], [346, "Chorus"], [354, "Outro"]], "6ee8aa722cc6ad98": [[0, "Intro"], [48, "Verse"], [92, "Guitar solo"], [224, "Verse returns"], [284, "Jam"], [319, "Guitar lead"], [355, "Outro"]], "df9a9870c36cfb3b": [[0, "Opening jam"], [77, "Main riff"], [178, "Verse"], [237, "Chorus"], [263, "Instrumental"], [271, "Verse 2"], [308, "Chorus"], [343, "Guitar solo"], [420, "Verse 3"], [477, "Chorus"], [505, "Jam"], [626, "Keys solo"], [729, "Full band"], [857, "Breakdown"], [930, "Build"], [997, "Final vocals"], [1051, "Outro"]], "5046ede6c7e493c1": [[0, "Intro"], [130, "Verse"], [187, "Guitar solo"], [264, "Verse 2"], [328, "Jam"], [408, "Verse 3"], [482, "Solo"], [610, "Bridge"], [663, "Jam"], [775, "Guitar lead"], [805, "Final verse"], [885, "Outro"]], "6f23dcfda3f8ad5c": [[0, "Intro"], [55, "Guitar lead"], [81, "Groove change"], [120, "Build"], [142, "Solo"], [161, "Transition"]], "88e574b62b8262b1": [[0, "Opening vocals"], [37, "Instrumental"], [62, "Verse"], [96, "Jam"], [154, "Guitar lead"], [192, "Guitar break"], [202, "Vocals return"], [249, "Jam"], [383, "Wah solo"], [461, "Guitar lead"], [587, "Final vocals"], [640, "Outro"], [671, "Stage banter"]], "505f29de58c19a68": [[0, "Intro"], [63, "Verse"], [84, "Chorus"], [103, "Instrumental"], [131, "Verse 2"], [151, "Chorus"], [174, "Solo"], [220, "Verse 3"], [246, "Chorus"], [275, "Jam"], [340, "Guitar solo"], [431, "Build"], [575, "Transition"]], "74c348917bccc204": [[0, "Intro"], [44, "Verse"], [76, "Guitar solo"], [163, "Verse 2"], [195, "Jam"], [253, "Verse 3"], [287, "Instrumental"], [339, "Transition to Rider"]], "d31b9880fd9c5741": [[0, "Transition"], [25, "Jam"], [127, "Guitar solo"], [201, "Verse"], [240, "Verse 2"], [280, "Jam"], [360, "Vocals return"], [420, "Solo"], [493, "Build"], [535, "Headlight verse"], [579, "Jam"], [652, "Guitar lead"], [786, "Breakdown"], [817, "Final refrain"], [861, "Outro"]], "dc114fe9196aff9f": [[0, "Intro"], [33, "Main riff"], [72, "Verse"], [94, "Chorus"], [116, "Verse 2"], [142, "Instrumental"], [171, "Jam"], [244, "Verse 3"], [273, "Chorus"], [301, "Guitar solo"], [395, "Final chorus"], [431, "Refrain"], [472, "Outro jam"]], "dddaa6c0ee5705bc": [[0, "Intro"], [43, "Verse"], [65, "Verse 2"], [84, "Instrumental"], [98, "Verse 3"], [114, "Guitar solo"], [172, "Jam"], [201, "Bridge"], [238, "Verse"], [262, "Final verse"], [288, "Jam"], [345, "Guitar lead"], [446, "Wah jam"], [586, "Transition to Fire"]], "e02471776d95471b": [[0, "Intro"], [60, "Verse"], [96, "Chorus"], [124, "Jam"], [178, "Guitar solo"], [325, "Breakdown"], [357, "Verse 2"], [393, "Chorus"], [425, "Jam"], [500, "Guitar lead"], [658, "Breakdown"], [679, "Verse 3"], [717, "Chorus"], [748, "Solo"], [833, "Transition to Eyes"]], "921c1985089197e3": [[0, "Intro"], [57, "Verse"], [103, "Chorus"], [146, "Jam"], [223, "Guitar solo"], [259, "Verse 2"], [302, "Chorus"], [343, "Jam"], [415, "Solo"], [518, "Verse 3"], [558, "Chorus"], [596, "Breakdown"], [644, "Jam"], [704, "Guitar solo"], [855, "Build"], [1109, "Outro"], [1141, "Applause"], [1164, "Encore break"]], "89f3c4b2c3ef2aa0": [[0, "Intro"], [71, "Verse"], [136, "Verse 2"], [189, "Instrumental"], [203, "Verse 3"], [251, "Guitar solo"], [320, "Build"], [359, "Jam"], [474, "Climax"], [497, "Quiet return"], [536, "Final verse"], [593, "Refrain"], [625, "Outro"], [662, "Crowd & goodbyes"]]};
 const STORAGE_KEY = 'tapedeck_prefs_v1';
 const TOKEN_KEY = 'tapedeck_auth_token_v1';
 const POS_KEY_PREFIX = 'tapedeck_pos_';
@@ -176,7 +177,7 @@ function getInitials(text) {
 }
 
 function setRangeProgress(slider) {
-  if (CSS.supports('accent-color', 'auto')) return;
+  if (slider !== seekSlider && CSS.supports('accent-color', 'auto')) return;
   const min = Number(slider.min || 0);
   const max = Number(slider.max || 100);
   const val = Number(slider.value || 0);
@@ -984,6 +985,7 @@ function checkPlaybackOrder(){
 
 async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
   endScrub();
+  pendingSection=null;
   const previous=continuous;
   continuous=canJoin(track)?track.showStream:null;
   state.currentTrack = track;
@@ -1025,7 +1027,11 @@ async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
   document.getElementById('player-current-time').textContent='0:00';
   audioEl.onloadedmetadata=()=>{
     audioEl.onloadedmetadata=null;
-    if(continuous || resumeSec>0)seekSong(Math.min(resumeSec||0,Math.max(0,(track.duration||Infinity)-1)));
+    if(pendingSection!==null){
+      resumeSec=sections[pendingSection][0];
+      pendingSection=null;
+      seekSong(resumeSec);
+    }else if(continuous || resumeSec>0)seekSong(Math.min(resumeSec||0,Math.max(0,(track.duration||Infinity)-1)));
     loadingSource=false;
     mediaPosition();
     state.preparingTrackId=null;
@@ -1085,7 +1091,7 @@ function updatePlayerUI(track, preparing = false) {
     const art = createArtNode(track.id, track.has_art, track.title);
     if(showCover(track)){const img=el('img');img.src=showCover(track);img.alt='';thumbEl.append(img)}else while (art.firstChild) thumbEl.appendChild(art.firstChild);
     favBtn.setAttribute('aria-pressed', track.starred ? 'true' : 'false');
-    document.getElementById('player-duration').textContent = formatTime(track.duration);
+    if(!player.open) document.getElementById('player-duration').textContent = formatTime(track.duration);
   }
 
   // Update Now Playing modal if open or tracked
@@ -1098,6 +1104,7 @@ function updatePlayerUI(track, preparing = false) {
 
   if (track) {
     npTitle.textContent = track.title;
+    renderPlayer(track);
     npSub.textContent = `${track.artist} • ${displayDate(track.album)}${track.year && !track.show_date ? ` (${track.year})` : ''}`;
     if(track.venue)npSub.appendChild(el('span','venue-line',venueLine(track)));
     document.querySelector('#np-info-videos')?.remove();
@@ -1122,7 +1129,7 @@ function updatePlayerUI(track, preparing = false) {
 
 function updatePlayButtonIcon() {
   const playing = !audioEl.paused && !audioEl.ended;
-  document.getElementById('np-btn-play').textContent=playing?'Pause':'Play';
+  syncPlay(playing);
   document.getElementById('icon-play').toggleAttribute('hidden',playing);
   document.getElementById('icon-pause').toggleAttribute('hidden',!playing);
   const playBtn = document.getElementById('btn-play-pause');
@@ -1331,7 +1338,7 @@ async function openTrackDetails(track) {
     state.queueShuffled=false;
     await loadAndPlayTrack(track, null, false);
   }
-  document.getElementById('now-playing-dialog').showModal();
+  openPlayer();
 }
 
 function openCreatePlaylistDialog() {
@@ -1403,7 +1410,7 @@ async function handleDeepLink() {
       state.queueIndex = 0;
       renderQueue();
       await loadAndPlayTrack(track, Number.isFinite(tSec) && tSec > 0 ? tSec : 0, false);
-      document.getElementById('now-playing-dialog').showModal();
+      openPlayer();
     }
   } catch {
     if (profile?.guest) {
@@ -1442,7 +1449,8 @@ const clock = document.getElementById('player-current-time');
 function previewSeek(seconds, duration) {
   seekSlider.value = String(1000 * seconds / duration);
   setRangeProgress(seekSlider);
-  clock.textContent = formatTime(seconds);
+  clock.textContent = formatTime(seconds+0.002);
+  if(player.open) updateSection(seconds,duration);
   seekSlider.setAttribute('aria-valuetext', formatTime(seconds) + ' of ' + formatTime(duration));
 }
 function drawLens(s) {
@@ -1539,7 +1547,136 @@ function bindScrub() {
   });
 }
 
+const byId=id=>document.getElementById(id);
+const player=byId('now-playing-dialog');
+const progressRow=seekSlider.parentElement;
+const miniPlayer=progressRow.parentElement;
+let sections=[], highlighted=-1, pendingSection=null;
+function openPlayer(){
+  endScrub();
+  byId('np-timeline').append(progressRow);
+  player.append(byId('toast-region'));
+  player.showModal();
+  player.scrollTop=0;
+  syncPlay(!audioEl.paused);
+  syncModes();
+  if(loadingSource)previewSeek(0,state.currentTrack.duration);
+  else if(songLength())previewSeek(songTime(),songLength());
+}
+function syncPlay(playing){
+  const b=byId('np-btn-play');
+  b.setAttribute('aria-label',playing?'Pause':'Play');
+  const svg=byId(playing?'icon-pause':'icon-play').cloneNode(true);
+  svg.removeAttribute('hidden');svg.removeAttribute('id');b.replaceChildren(svg);
+}
+function syncModes(){
+  for(const id of ['btn-repeat','btn-shuffle']){
+    const btn=player.querySelector('[data-proxy="'+id+'"]');
+    btn.setAttribute('aria-pressed',byId(id).getAttribute('aria-pressed'));
+    btn.setAttribute('aria-label',byId(id).getAttribute('aria-label'));
+    if(id==='btn-repeat')btn.classList.toggle('repeat-one',state.repeat==='one');
+  }
+}
+function renderPlayer(track){
+  byId('np-artist').textContent=track.artist;
+  byId('np-venue').textContent=venueLine(track);
+  byId('np-date').textContent=displayDate(track.show_date||track.album);
+  if(player.dataset.track===track.id)return;
+  player.dataset.track=track.id;
+  sections=songSections[track.id]||[];
+  highlighted=-1;
+  byId('np-sections').hidden=byId('np-skip').hidden=!sections.length;
+  const list=byId('np-list'),marks=byId('np-marks');
+  list.replaceChildren();marks.replaceChildren();
+  sections.forEach(([time,label],i)=>{
+    const button=el('button','');
+    button.append(el('time','',formatTime(time)),el('span','',label));
+    button.onclick=()=>jumpSection(i);
+    list.append(button);
+    if(i){
+      const mark=el('b','');
+      mark.style.left=(time/track.duration*100)+'%';
+      marks.append(mark);
+    }
+  });
+  if(track.duration)previewSeek(0,track.duration);
+  updateSection(0,track.duration);
+}
+function updateSection(seconds,length){
+  byId('player-duration').textContent='−'+formatTime(Math.max(0,length-seconds));
+  if(!sections.length)return;
+  let i=0;
+  while(i+1<sections.length && seconds+0.002>=sections[i+1][0])i++;
+  if(i===highlighted)return;
+  const items=byId('np-list').children;
+  items[highlighted]?.removeAttribute('aria-current');
+  items[i].setAttribute('aria-current','true');
+  highlighted=i;
+  byId('np-current').textContent=sections[i][1]+'  ·  '+(i+1)+' / '+sections.length;
+  byId('np-earlier').disabled=!i;
+  byId('np-later').disabled=i===sections.length-1;
+}
+function jumpSection(i){
+  if(!sections[i])return;
+  if(loadingSource){
+    pendingSection=i;
+    previewSeek(sections[i][0],state.currentTrack.duration);
+    if(audioEl.paused)playAudio().catch(()=>{});
+    return;
+  }
+  const time=sections[i][0];
+  seekSong(time);
+  previewSeek(time,songLength());
+  if(audioEl.paused)playAudio().catch(()=>showToast('Tap Play to listen.'));
+}
+function bindPlayer(){
+  const reveal=id=>byId(id).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+  const back=el('button','','↑  Now Playing');
+  back.id='np-return';back.hidden=true;
+  player.append(back);
+  player.onscroll=()=>{back.hidden=player.scrollTop<player.clientHeight*.64};
+  back.onclick=()=>player.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  byId('np-close').onclick=()=>player.close();
+  player.addEventListener('close',()=>{
+    endScrub();
+    document.body.append(byId('toast-region'));
+    miniPlayer.prepend(progressRow);
+    byId('player-duration').textContent=formatTime(songLength());
+  });
+  byId('np-settings').onclick=()=>reveal('np-details');
+  byId('np-current').onclick=()=>reveal('np-sections');
+  byId('np-earlier').onclick=()=>jumpSection(highlighted-1);
+  byId('np-later').onclick=()=>jumpSection(highlighted+1);
+  byId('np-share').onclick=()=>shareTrack(state.currentTrack);
+  byId('np-more').onclick=()=>{
+    const dialog=byId('song-actions'),list=byId('song-options'),track=state.currentTrack;
+    byId('song-actions-title').textContent=track.title;
+    list.replaceChildren();
+    const add=(name,fn)=>{
+      const b=el('button','btn secondary',name);
+      b.onclick=()=>{dialog.close();fn()};
+      list.append(b);
+    };
+    add('Share track',()=>shareTrack(track));
+    add('Copy link at '+formatTime(songTime()),copyShareLink);
+    if(sections.length)add('Song sections',()=>reveal('np-sections'));
+    add('Track details',()=>reveal('np-details'));
+    if(!profile?.guest)add('Add to playlist',()=>openAddToPlaylistDialog(track));
+    byId('dismiss-actions').onclick=()=>dialog.close();
+    dialog.showModal();
+  };
+  for(const btn of player.querySelectorAll('[data-proxy]')){
+    const source=byId(btn.dataset.proxy);
+    if(!btn.children.length){
+      btn.append(source.querySelector('svg').cloneNode(true));
+      btn.setAttribute('aria-label',source.getAttribute('aria-label'));
+    }
+    btn.onclick=()=>{source.click();syncModes()};
+  }
+}
+
 function bindEvents() {
+  bindPlayer();
   document.getElementById('guest-login').onclick=()=>openLogin('login');
   document.getElementById('back-guest').onclick=()=>{if(profile?.guest)showAppShell();else location.reload()};
   let mode='login';
@@ -1699,7 +1836,7 @@ function bindEvents() {
 
   document.getElementById('btn-open-now-playing').addEventListener('click', () => {
     if (!state.currentTrack) return;
-    document.getElementById('now-playing-dialog').showModal();
+    openPlayer();
   });
 
   volumeSlider.addEventListener('input', (e) => {

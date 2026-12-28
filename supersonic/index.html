@@ -16,7 +16,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./supersonic32.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="./icon.svg?v=9">
   <link rel="manifest" href="./manifest.webmanifest?v=13">
-  <link rel="stylesheet" href="./styles.css?v=16">
+  <link rel="stylesheet" href="./styles.css?v=17">
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -231,23 +231,44 @@
 
   <!-- Now Playing / Track Details / Timestamps Dialog -->
   <dialog id="now-playing-dialog" closedby="any" aria-labelledby="np-dialog-title" class="modal modal-wide">
-    <div class="modal-header">
-      <h1 id="np-dialog-title">Now Playing</h1>
-      <form method="dialog">
-        <button type="submit" class="btn ghost small">Close</button>
-      </form>
+    <div class="np-stage">
+      <div class="np-top">
+        <button id="np-close" aria-label="Collapse Now Playing" autofocus><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+        <h1 id="np-dialog-title" class="visually-hidden">Now Playing</h1>
+        <button id="np-more" aria-label="More track options"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M4 12h.01M12 12h.01M20 12h.01"/></svg></button>
+      </div>
+      <div class="np-art" id="np-art"></div>
+      <div class="np-credits">
+        <h2 id="np-track-title"></h2>
+        <p id="np-artist"></p><p id="np-venue"></p><p id="np-date"></p>
+      </div>
+      <div id="np-timeline"><div id="np-marks"></div></div>
+      <div id="np-transport">
+        <button data-proxy="btn-repeat"></button><button data-proxy="btn-prev"></button>
+        <button id="np-btn-play" aria-label="Play"></button>
+        <button data-proxy="btn-next"></button><button data-proxy="btn-shuffle"></button>
+      </div>
+      <div id="np-skip">
+        <button aria-label="Previous section" id="np-earlier"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button id="np-current"></button>
+        <button aria-label="Next section" id="np-later"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="np-bottom">
+        <button id="np-settings" aria-label="Playback options"><svg viewBox="0 0 24 24"><path d="M4 7h4m4 0h8M4 17h9m4 0h3"/><circle cx="10" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg></button>
+        <button id="np-share" aria-label="Share track"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/></svg></button>
+        <button data-proxy="np-btn-open-queue" aria-label="Open queue"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h9M3 6h.1M3 12h.1M3 18h.1"/></svg></button>
+      </div>
     </div>
-
     <div class="np-body">
-      <div class="np-hero">
-        <div class="np-art" id="np-art"></div>
+      <section id="np-sections"><h2>Song sections</h2><div id="np-list"></div></section>
+      <div class="np-hero" id="np-details">
         <div class="np-info">
-          <h2 id="np-track-title">No track selected</h2>
+          <h2>Track details</h2>
           <p class="muted" id="np-track-sub"></p>
           <p class="muted small" id="np-track-tech"></p>
           <div class="np-action-row">
             <button type="button" class="btn secondary small" id="np-btn-back15">-15s</button>
-            <button type="button" class="btn primary small" id="np-btn-play">Play / Pause</button>
+
             <button type="button" class="btn secondary small" id="np-btn-fwd15">+15s</button>
             <button type="button" class="btn ghost small" id="np-btn-fav" aria-pressed="false">Favorite</button>
           </div>
@@ -460,6 +481,6 @@
     <div id="song-options"></div>
   </dialog>
   <audio playsinline id="audio-el" preload="metadata"></audio>
-  <script src="./app.js?v=16" type="module"></script>
+  <script src="./app.js?v=17" type="module"></script>
 </body>
 </html>
