@@ -16,7 +16,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./supersonic32.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="./icon.svg?v=9">
   <link rel="manifest" href="./manifest.webmanifest?v=13">
-  <link rel="stylesheet" href="./styles.css?v=13">
+  <link rel="stylesheet" href="./styles.css?v=16">
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -176,7 +176,8 @@
       <div class="player-progress-row">
         <span class="time-label" id="player-current-time">0:00</span>
         <label for="seek-slider" class="visually-hidden">Seek position</label>
-        <input id="seek-slider" type="range" min="0" max="1000" value="0" step="1">
+        <div id="seek-lens" aria-hidden="true"><div class="lens-face"><strong></strong><span>12×</span><i></i></div></div>
+        <input title="Hold for fine scrubbing" aria-description="Hold, then drag for fine scrubbing" id="seek-slider" type="range" min="0" max="1000" value="0" step="1">
         <span class="time-label" id="player-duration">0:00</span>
       </div>
 
@@ -459,6 +460,6 @@
     <div id="song-options"></div>
   </dialog>
   <audio playsinline id="audio-el" preload="metadata"></audio>
-  <script src="./app.js?v=15" type="module"></script>
+  <script src="./app.js?v=16" type="module"></script>
 </body>
 </html>

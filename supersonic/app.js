@@ -962,6 +962,7 @@ function advanceChapter(){
     i++;
   }
   if(i===state.queueIndex)return;
+  endScrub();
   const track=state.queue[i];
   continuous=track.showStream;
   state.queueIndex=i;
@@ -982,6 +983,7 @@ function checkPlaybackOrder(){
 }
 
 async function loadAndPlayTrack(track, startSec = null, autoplay = true) {
+  endScrub();
   const previous=continuous;
   continuous=canJoin(track)?track.showStream:null;
   state.currentTrack = track;
@@ -1432,6 +1434,111 @@ async function bootApp() {
   offerResume();
 }
 
+// Keep the native range for keyboard and assistive technology. Pointer
+// previews stay in seconds, so fine seeks aren't rounded to slider steps.
+let scrub = null;
+const lens = document.getElementById('seek-lens');
+const clock = document.getElementById('player-current-time');
+function previewSeek(seconds, duration) {
+  seekSlider.value = String(1000 * seconds / duration);
+  setRangeProgress(seekSlider);
+  clock.textContent = formatTime(seconds);
+  seekSlider.setAttribute('aria-valuetext', formatTime(seconds) + ' of ' + formatTime(duration));
+}
+function drawLens(s) {
+  const x = s.left + s.width * s.seconds / s.duration;
+  const center = Math.max(111, Math.min(innerWidth - 111, x));
+  lens.style.left = center + 'px';
+  lens.style.top = s.y + 'px';
+  lens.style.setProperty('--offset', (x - center) + 'px');
+  const tenths = Math.round(s.seconds * 10);
+  lens.querySelector('strong').textContent = formatTime(tenths / 10) + '.' + tenths % 10;
+  // Move the graduated scale under a fixed needle. One division maps
+  // to a round time interval, even for unusually short or long songs.
+  const px = s.width * 12 / s.duration;
+  const unit = [0.05,0.1,0.25,0.5,1,2,5,10,30,60].find(v=>v*px >= 5) || 120;
+  const step = px * unit;
+  const ruler = lens.querySelector('i');
+  ruler.style.setProperty('--step',step+'px');
+  ruler.style.backgroundPositionX = (96 - (s.seconds % (5*unit)) * px) + 'px';
+  ruler.style.clipPath = 'inset(0 '+Math.max(0,96-(s.duration-s.seconds)*px)+'px 0 '+Math.max(0,96-s.seconds*px)+'px)';
+}
+function armLens(s) {
+  clearTimeout(s.timer);
+  s.anchor = s.x;
+  s.timer = setTimeout(()=>{
+    if(scrub !== s) return;
+    s.fine = true;
+    s.x = s.lastX;
+    drawLens(s);
+    lens.classList.add('raised');
+  }, 420);
+}
+function moveScrub(e) {
+  const s = scrub;
+  if(!s || e.pointerId !== s.id || e.clientX === s.x) return;
+  s.lastX = e.clientX;
+  // Ignore fingertip drift while a stationary press is settling.
+  if(!s.fine && e.pointerType==='touch' && Math.abs(s.x-e.clientX)<4) return;
+  const dx = e.clientX - s.x;
+  s.x = e.clientX;
+  if(!s.fine && Math.abs(s.x - s.anchor) > 5) armLens(s);
+  const delta = dx * s.duration / s.width / (s.fine ? 12 : 1);
+  s.seconds = Math.max(0, Math.min(s.duration, s.seconds + delta));
+  previewSeek(s.seconds,s.duration);
+  if(s.fine) drawLens(s);
+}
+function endScrub(commit=false) {
+  const s = scrub;
+  if(!s) return;
+  scrub = null;
+  clearTimeout(s.timer);
+  isSeeking = false;
+  lens.classList.remove('raised');
+  if(seekSlider.hasPointerCapture(s.id)) seekSlider.releasePointerCapture(s.id);
+  if(commit && s.track === state.currentTrack) seekSong(s.seconds);
+  previewSeek(commit ? s.seconds : songTime(),s.duration);
+}
+function bindScrub() {
+  seekSlider.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || !e.isPrimary || scrub) return;
+    const duration = songLength();
+    if(!state.currentTrack || !duration || loadingSource) return;
+    e.preventDefault();
+    seekSlider.setPointerCapture(e.pointerId);
+    const box = seekSlider.getBoundingClientRect();
+    const left = box.left + 8, width = Math.max(1,box.width-16);
+    const current = Math.min(duration,songTime());
+    const near = Math.abs(e.clientX - left - width*current/duration) <= 10;
+    const seconds = near ? current : Math.max(0,Math.min(1,(e.clientX-left)/width))*duration;
+    scrub = {id:e.pointerId,track:state.currentTrack,lastX:e.clientX,x:e.clientX,y:box.top+box.height/2,
+      left,width,seconds,duration,fine:false};
+    isSeeking = true;
+    previewSeek(seconds,duration);
+    armLens(scrub);
+  });
+  seekSlider.addEventListener('pointermove',moveScrub);
+  seekSlider.addEventListener('pointerup',e=>{
+    if(e.pointerId!==scrub?.id) return;
+    moveScrub(e);
+    endScrub(true);
+  });
+  for(const type of ['pointercancel','lostpointercapture']){
+    seekSlider.addEventListener(type,e=>{if(e.pointerId===scrub?.id)endScrub()});
+  }
+  seekSlider.addEventListener('contextmenu',e=>e.preventDefault());
+  for(const type of ['blur','resize','pagehide']) window.addEventListener(type,()=>endScrub());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)endScrub()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')endScrub()});
+  seekSlider.addEventListener('input',()=>{
+    if(scrub) return previewSeek(scrub.seconds,scrub.duration);
+    if(songLength()) previewSeek(Number(seekSlider.value)*songLength()/1000,songLength());
+  });
+  seekSlider.addEventListener('change',()=>{
+    if(!scrub) seekSong(Number(seekSlider.value)*songLength()/1000);
+  });
+}
+
 function bindEvents() {
   document.getElementById('guest-login').onclick=()=>openLogin('login');
   document.getElementById('back-guest').onclick=()=>{if(profile?.guest)showAppShell();else location.reload()};
@@ -1600,21 +1707,7 @@ function bindEvents() {
     setRangeProgress(e.target);
   });
 
-  seekSlider.addEventListener('pointerdown', () => {
-    isSeeking = true;
-  });
-  for(const event of ['pointerup','pointercancel','blur'])seekSlider.addEventListener(event,()=>{isSeeking=false});
-  seekSlider.addEventListener('input', () => {
-    setRangeProgress(seekSlider);
-    const dur = songLength();
-    const t = (Number(seekSlider.value) / 1000) * dur;
-    document.getElementById('player-current-time').textContent = formatTime(t);
-  });
-  seekSlider.addEventListener('change', () => {
-    const dur = songLength();
-    seekSong((Number(seekSlider.value) / 1000) * dur);
-    isSeeking = false;
-  });
+  bindScrub();
 
   // Audio events
   audioEl.addEventListener('play', updatePlayButtonIcon);
@@ -1641,9 +1734,7 @@ function bindEvents() {
     const dur = songLength();
 
     if (!isSeeking && dur > 0) {
-      seekSlider.value = String(Math.round((cur / dur) * 1000));
-      setRangeProgress(seekSlider);
-      document.getElementById('player-current-time').textContent = formatTime(cur);
+      previewSeek(cur,dur);
     }
 
     if (state.currentTrack && state.currentTrack.duration > 600 && Math.floor(cur) % 5 === 0) {

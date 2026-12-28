@@ -1,7 +1,7 @@
 // Cache only the public application shell. Audio, API requests and sessions bypass this worker.
-const nameTag='supersonic-shell-15';
+const nameTag='supersonic-shell-16';
 const base=self.registration.scope;
-const assets=['./','app.js?v=15','styles.css?v=13','icon.svg?v=4','icon.svg?v=9',
+const assets=['./','app.js?v=16','styles.css?v=16','icon.svg?v=4','icon.svg?v=9',
   'rocket-180.png','rocket-192.png','rocket-512.png','manifest.webmanifest?v=13'].map(s=>new URL(s,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(nameTag);
