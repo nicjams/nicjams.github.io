@@ -655,8 +655,11 @@ function renderTrackList(container, tracks, opts = {}) {
       actions.appendChild(remBtn);
     }
 
-    li.appendChild(actions);
-    const more=el('button','icon-btn mobile-only more-options','•••');
+    const tools=el('div','row-tools');
+    tools.style.display='flex';
+    tools.append(actions);
+    li.append(tools);
+    const more=el('button','icon-btn more-options','•••');
     more.type='button';
     more.setAttribute('aria-label','More options for '+track.title);
     more.onclick=()=>{
@@ -664,6 +667,16 @@ function renderTrackList(container, tracks, opts = {}) {
       document.getElementById('song-actions-title').textContent=track.title;
       const list=document.getElementById('song-options');
       list.replaceChildren();
+      const share=el('button','btn secondary','Share track');
+      share.type='button';
+      share.onclick=()=>{dialog.close();shareTrack(track)};
+      list.append(share);
+      if(typeof navigator.share==='function'){
+        const copy=el('button','btn secondary','Copy track link');
+        copy.type='button';
+        copy.onclick=()=>{dialog.close();copyTrackLink(track)};
+        list.append(copy);
+      }
       for(const [i,btn] of Array.from(actions.children).entries()){
         if(profile?.guest && [0,2,4].includes(i))continue;
         const choice=el('button','btn secondary',[track.starred?'Remove favorite':'Favorite','Add to queue','Add to playlist','Track details','Remove from playlist'][i]);
@@ -673,7 +686,7 @@ function renderTrackList(container, tracks, opts = {}) {
       document.getElementById('dismiss-actions').onclick=()=>dialog.close();
       dialog.showModal();
     };
-    li.appendChild(more);
+    tools.append(more);
     ul.appendChild(li);
   });
 
@@ -1228,20 +1241,40 @@ async function toggleFavorite(track, btnEl = null) {
   if (state.view === 'favorites') await renderCurrentView();
 }
 
-async function copyShareLink() {
-  if (!state.currentTrack) return;
-  const u = new URL(location.href);
-  u.searchParams.set('track', state.currentTrack.id);
-  const sec = Math.floor(songTime());
-  if (sec > 0) u.searchParams.set('t', String(sec));
-  else u.searchParams.delete('t');
+function trackLink(track, seconds = 0) {
+  const url = new URL('./', location.href);
+  url.searchParams.set('track', track.id);
+  if (seconds > 0) url.searchParams.set('t', String(seconds));
+  return url.href;
+}
 
-  try {
-    await navigator.clipboard.writeText(u.toString());
-    showToast(`Copied share link (${formatTime(sec)})`);
-  } catch {
-    showToast(u.toString());
+async function shareTrack(track) {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title: [track.title, track.artist, displayDate(track.album)].filter(Boolean).join(' • '),
+        url: trackLink(track),
+      });
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
   }
+  await copyTrackLink(track);
+}
+
+async function copyTrackLink(track, seconds = 0) {
+  const url = trackLink(track, seconds);
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(seconds ? 'Copied share link (' + formatTime(seconds) + ')' : 'Track link copied');
+  } catch {
+    window.prompt('Copy track link', url);
+  }
+}
+
+function copyShareLink() {
+  if (state.currentTrack) return copyTrackLink(state.currentTrack, Math.floor(songTime()));
 }
 
 // Bookmarks
@@ -1367,11 +1400,16 @@ async function handleDeepLink() {
       state.queue = [track];
       state.queueIndex = 0;
       renderQueue();
-      await loadAndPlayTrack(track, Number.isFinite(tSec) && tSec > 0 ? tSec : null, false);
+      await loadAndPlayTrack(track, Number.isFinite(tSec) && tSec > 0 ? tSec : 0, false);
       document.getElementById('now-playing-dialog').showModal();
     }
   } catch {
-    // ignore invalid deep link
+    if (profile?.guest) {
+      openLogin('login');
+      showToast('Sign in to try opening this track.');
+    } else {
+      showToast('This track is unavailable.');
+    }
   }
 }
 
