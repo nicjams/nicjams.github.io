@@ -186,7 +186,7 @@ function setRangeProgress(slider) {
   const max = Number(slider.max || 100);
   const val = Number(slider.value || 0);
   const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-  slider.style.setProperty('--progress', `${pct}%`);
+  (slider===seekSlider?slider.parentElement:slider).style.setProperty('--progress', `${pct}%`);
 }
 
 async function api(url, opts = {}) {
@@ -1480,6 +1480,7 @@ function armLens(s) {
   s.timer = setTimeout(()=>{
     if(scrub !== s) return;
     s.fine = true;
+    seekSlider.parentElement.classList.add('fine');
     s.x = s.lastX;
     drawLens(s);
     lens.classList.add('raised');
@@ -1506,6 +1507,7 @@ function endScrub(commit=false) {
   clearTimeout(s.timer);
   isSeeking = false;
   lens.classList.remove('raised');
+  seekSlider.parentElement.classList.remove('fine');
   if(seekSlider.hasPointerCapture(s.id)) seekSlider.releasePointerCapture(s.id);
   if(commit && s.track === state.currentTrack) seekSong(s.seconds);
   previewSeek(commit ? s.seconds : songTime(),s.duration);
@@ -1518,7 +1520,7 @@ function bindScrub() {
     e.preventDefault();
     seekSlider.setPointerCapture(e.pointerId);
     const box = seekSlider.getBoundingClientRect();
-    const left = box.left + 8, width = Math.max(1,box.width-16);
+    const left = box.left + 12, width = Math.max(1,box.width-24);
     const current = Math.min(duration,songTime());
     const near = Math.abs(e.clientX - left - width*current/duration) <= 10;
     const seconds = near ? current : Math.max(0,Math.min(1,(e.clientX-left)/width))*duration;
@@ -1552,7 +1554,7 @@ function bindScrub() {
 
 const byId=id=>document.getElementById(id);
 const player=byId('now-playing-dialog');
-const progressRow=seekSlider.parentElement;
+const progressRow=seekSlider.closest('.player-progress-row');
 const miniPlayer=progressRow.parentElement;
 let sections=[], highlighted=-1, pendingSection=null;
 function openPlayer(){

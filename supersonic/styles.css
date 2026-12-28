@@ -1408,3 +1408,53 @@ body::after {content:'';position:fixed;inset:0;pointer-events:none;z-index:-1}
 input::placeholder,textarea::placeholder {color:var(--muted);opacity:.86}
 #np-list button[aria-current] time {color:var(--accent)}
 #np-timeline #seek-slider::-webkit-slider-thumb {box-shadow:0 1px 5px #06224566}
+
+/* A single transparent native range handles keyboard and touch input. */
+.flight {
+  --progress:0%;position:relative;flex:1 1 0%;min-width:0;height:38px;
+  grid-column:1/-1;grid-row:1;isolation:isolate;
+}
+.flight-line {position:absolute;inset:calc(50% - 2px) 12px auto;height:4px;background:var(--rail);border-radius:6px;pointer-events:none}
+.flight .trail {height:100%;width:var(--progress);border-radius:inherit;background:linear-gradient(90deg,#1687e5,#065fb6 80%,#ff962f)}
+[data-sky=night] .flight .trail {background:linear-gradient(90deg,#398bfa,#87eaff 84%,#ffe09b);box-shadow:0 0 9px #56baff77}
+.flight .ship {position:absolute;width:34px;height:auto;left:var(--progress);top:50%;transform:translate(-60.42%,-50%);transform-origin:60.42% 50%;filter:drop-shadow(0 1px 1px #00274a55) drop-shadow(0 0 1px #fff);transition:transform .18s ease}
+.flight:active .ship,.flight.fine .ship {transform:translate(-60.42%,-50%) scale(1.18)}
+.flight #seek-slider,#np-timeline .flight #seek-slider {position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.flight:has(:focus-visible) {outline:2px solid var(--accent);border-radius:14px}
+#np-timeline {isolation:isolate}
+#np-marks {left:12px;right:12px;top:17px;z-index:0}
+#np-marks b {background:var(--text);opacity:.53;width:1px;height:8px;top:-2px;border-radius:2px}
+#np-timeline .flight {isolation:auto}
+#np-timeline .ship {z-index:1;width:38px}
+#np-timeline .flight #seek-slider {z-index:2}
+.glyph {display:block;flex:none}
+.glyph .tint {fill:currentColor;opacity:.19}
+[aria-current=page] .glyph .tint,[aria-pressed=true] .glyph .tint {opacity:.45}
+.mobile-nav-btn[aria-current=page] .glyph {filter:drop-shadow(0 2px 4px #47bdfa59)}
+.mobile-nav-btn .glyph {width:23px;height:23px}
+#np-transport .glyph {width:31px;height:31px}
+#np-transport button[aria-pressed] .glyph {width:24px;height:24px}
+#np-transport #np-btn-play .glyph {width:50%;height:50%}
+#np-transport #np-btn-play,.player-transport .play-btn {
+  border:0;position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 34% 0%,#86e5ff 0%,#20affb 27%,#096be1 63%,#163f9f 100%);
+  box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 4px #042e883b,0 5px 15px #07468545;
+}
+#np-transport #np-btn-play::before {content:'';position:absolute;inset:-5px;pointer-events:none;border:1px solid #369eef75;border-radius:50%}
+#np-btn-play .glyph,.play-btn .glyph {filter:drop-shadow(0 1px 1.5px #05317373)}
+#np-transport .repeat-one::after {font-size:9px;top:50%;left:50%;transform:translate(-50%,-50%)}
+#np-skip .glyph {width:19px;height:19px}
+#np-transport button[aria-pressed=true]::before {content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:currentColor}
+@media(prefers-reduced-motion:reduce){.flight .ship {transition:none}}
+@media(forced-colors:active){.flight-line {display:none}.flight #seek-slider,#np-timeline .flight #seek-slider {opacity:1;appearance:auto}}
+#seek-lens {--amber:#83e3ff}
+.lens-face {background:radial-gradient(ellipse at 50% 110%,#155b96,transparent 74%),linear-gradient(#192f51,#08172f);box-shadow:inset 0 1px 2px #bce7ff73,0 7px 22px #07193644}
+.lens-face span {color:#94e2ff}
+.lens-face::after {box-shadow:0 0 9px #59d2ffbb}
+#seek-lens::before,#seek-lens::after {background:linear-gradient(140deg,#9deaff,#008cff);box-shadow:0 2px 6px #215bb73b}
+#np-marks b {opacity:.46;height:6px;top:-1px}
+.player-bar .flight .ship {width:30px}
+.player-bar .flight:active .ship {transform:translate(-60.42%,-50%) scale(1.05)}
+#np-timeline .flight-line {height:5px;top:calc(50% - 2.5px)}
+#np-timeline .flight-line .trail {background:linear-gradient(90deg,#0972dd,#119ff2 78%,#ffe499 95%,#ff9a37)}
+[data-sky=night] #np-timeline .flight-line .trail {background:linear-gradient(90deg,#398bfa,#76e6ff 78%,#ffeaaf 95%,#ff9a37)}
