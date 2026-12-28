@@ -171,10 +171,6 @@ function formatBytes(bytes) {
   return `${b} B`;
 }
 
-function getInitials(text) {
-  const clean = String(text || 'TD').trim();
-  return clean.slice(0, 2).toUpperCase();
-}
 
 function setRangeProgress(slider) {
   if (slider !== seekSlider && CSS.supports('accent-color', 'auto')) return;
@@ -219,6 +215,10 @@ function el(tag, className, text) {
 
 function createArtNode(trackId, hasArt, labelText, className = 'thumb-box') {
   const box = el('div', className);
+  function fallback(){
+    const logo=el('img','fallback-rocket');
+    logo.alt='';logo.src='./icon.svg?v=9';box.replaceChildren(logo);
+  }
   if (hasArt && trackId) {
     const img = document.createElement('img');
     img.src = mediaUrl(`/api/art/${encodeURIComponent(trackId)}`);
@@ -226,11 +226,11 @@ function createArtNode(trackId, hasArt, labelText, className = 'thumb-box') {
     img.loading = 'lazy';
     img.addEventListener('error', () => {
       img.remove();
-      box.textContent = getInitials(labelText);
+      fallback();
     });
     box.appendChild(img);
   } else {
-    box.textContent = getInitials(labelText);
+    fallback();
   }
   return box;
 }
@@ -559,19 +559,29 @@ function renderTrackList(container, tracks, opts = {}) {
     return;
   }
 
-  const ul = el('ul', 'track-list');
-  const show = state.view === 'album' && tracks.some(t => t.set_label);
-  ul.classList.toggle('concert',show);
-  const grouped = show || state.view === 'artist' || (state.view === 'songs' && /^(recent|artist|album):/.test(state.sort));
+  let ul;
+  const grouped = ['album','artist'].includes(state.view) ||
+    (state.view === 'songs' && /^(recent|artist|album):/.test(state.sort));
+  const sameShow=(a,b)=>a?.artist===b.artist && a?.album===b.album && a?.show_date===b.show_date;
   tracks.forEach((track, idx) => {
     const prev=tracks[idx-1];
-    if (grouped && track.set_label && (prev?.set_label !== track.set_label || prev?.album !== track.album)) {
+    const first=!prev || !sameShow(prev,track);
+    if(first){
+      const group=el('section','track-group');
+      const heading=el('h2','show-pin');
+      const date=displayDate(track.show_date || track.album);
+      heading.append(el('span','',track.artist));
+      if(date) heading.append(el('span','pin-date',date));
+      ul=el('ul','track-list');
+      group.append(heading,ul);
+      container.append(group);
+    }
+    if (grouped && track.set_label && (first || prev.set_label !== track.set_label)) {
       let end=idx+1;
-      while(end<tracks.length && tracks[end].album===track.album && tracks[end].set_label===track.set_label) end++;
+      while(end<tracks.length && sameShow(tracks[end],track) && tracks[end].set_label===track.set_label) end++;
       const section=tracks.slice(idx,end);
       const head=el('li','show-heading');
       const name=el('h2','',track.set_label);
-      if(!show && prev?.album!==track.album) head.appendChild(el('div','show-name',[track.artist,displayDate(track.album),track.venue].filter(Boolean).join(' · ')));
       head.append(name, el('span','section-time',formatTime(section.reduce((sum,t)=>sum+t.duration,0))));
       const play=el('button','set-play','▶  Play');
       play.type='button';
@@ -590,20 +600,10 @@ function renderTrackList(container, tracks, opts = {}) {
       li.classList.add('active');
     }
 
-    li.appendChild(show ? el('span','song-index',String(idx+1).padStart(2,'0')) : createArtNode(track.id,track.has_art,track.title));
 
     const playBtn = el('button', 'track-play-trigger');
     playBtn.type = 'button';
-    const meta = el('span', 'track-row-meta');
-    meta.appendChild(el('span', 'track-row-title', track.title));
-    if(!show) meta.appendChild(
-      el(
-        'span',
-        'track-row-sub',
-        `${track.artist} • ${displayDate(track.album)}${track.codec ? ` • ${track.codec.toUpperCase()}` : ''}`,
-      ),
-    );
-    playBtn.appendChild(meta);
+    playBtn.append(el('span','track-row-title',track.title));
     playBtn.addEventListener('click', () => playFromList(tracks, idx));
     li.appendChild(playBtn);
 
@@ -656,10 +656,6 @@ function renderTrackList(container, tracks, opts = {}) {
       actions.appendChild(remBtn);
     }
 
-    const tools=el('div','row-tools');
-    tools.style.display='flex';
-    tools.append(actions);
-    li.append(tools);
     const more=el('button','icon-btn more-options','•••');
     more.type='button';
     more.setAttribute('aria-label','More options for '+track.title);
@@ -687,11 +683,10 @@ function renderTrackList(container, tracks, opts = {}) {
       document.getElementById('dismiss-actions').onclick=()=>dialog.close();
       dialog.showModal();
     };
-    tools.append(more);
+    li.append(more);
     ul.appendChild(li);
   });
 
-  container.appendChild(ul);
 }
 
 function august(t){return t?.artist==="Bobby's Shorts" && (t.album||t.name)==='2026-08-22'}
@@ -1676,6 +1671,10 @@ function bindPlayer(){
 }
 
 function bindEvents() {
+  const bar=document.querySelector('.topbar');
+  const measureBar=()=>document.documentElement.style.setProperty('--bar-height',bar.getBoundingClientRect().height+'px');
+  new ResizeObserver(measureBar).observe(bar);
+  measureBar();
   bindPlayer();
   document.getElementById('guest-login').onclick=()=>openLogin('login');
   document.getElementById('back-guest').onclick=()=>{if(profile?.guest)showAppShell();else location.reload()};
