@@ -2,7 +2,7 @@ const songSections = {"cb4ce8e8f4fb6dfe": [[0, "Tuning"], [81, "Sound check"], [
 const STORAGE_KEY = 'tapedeck_prefs_v1';
 const TOKEN_KEY = 'tapedeck_auth_token_v1';
 const POS_KEY_PREFIX = 'tapedeck_pos_';
-const REMOTE_API_ORIGIN = 'https://mac-mini.tailbceabc.ts.net';
+const REMOTE_API_ORIGIN = 'https://niclaw.tailbceabc.ts.net';
 const API_BASE = location.hostname.endsWith('.github.io') ? REMOTE_API_ORIGIN : '';
 const IS_CROSS_ORIGIN = API_BASE !== '';
 
