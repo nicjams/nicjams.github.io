@@ -1346,3 +1346,65 @@ img.album-shot{height:auto;border-radius:.65rem}
 .track-group .track-duration {font-size:.84rem}
 .track-group .track-play-trigger:hover,.track-group .more-options:hover {color:var(--accent)}
 #np-art img.fallback-rocket,.thumb-box img.fallback-rocket,.card-cover img.fallback-rocket {object-fit:contain;padding:14%}
+
+/* The sky stays still as the library scrolls. */
+:root {
+  --sky:url('./day-tall.webp');
+  --wide-sky:url('./day-wide.webp');
+  --bg:#bee4ff; --surface:#edf8ff; --surface-2:#ffffffc9;
+  --border:#235b832f; --text:#0c2946; --muted:#294e6a;
+  --accent:#075694; --accent-text:white; --glass:#ecf8ffd9;
+  --veil:#f3fbff26; --pane:#f6fcffc9; --rail:#2d608961;
+  --shadow:0 5px 22px #13528812; --glint:#ffffffb0;
+}
+:root[data-sky=night] {
+  --sky:url('./night-tall.webp');
+  --wide-sky:url('./night-wide.webp');
+  --bg:#0a142d; --surface:#101d38; --surface-2:#213458;
+  --border:#c2dcff27; --text:#f2f7ff; --muted:#b8cae4;
+  --accent:#91d6ff; --accent-text:#06142a; --glass:#0c1933db;
+  --veil:#0711240d; --pane:#132241c4; --rail:#bad4ff52;
+  --shadow:0 5px 24px #03091a29; --glint:#ffffff0b;
+}
+@media (min-aspect-ratio: 1/1) {
+  :root,:root[data-sky=night] {--sky:var(--wide-sky)}
+}
+body {background:transparent;isolation:isolate}
+body::after,#launch,#now-playing-dialog {
+  background:linear-gradient(var(--veil),var(--veil)),var(--sky) center center/cover no-repeat var(--bg);
+}
+body::after {content:'';position:fixed;inset:0;pointer-events:none;z-index:-1}
+#launch {color:var(--text)}
+#launch p {color:var(--muted)}
+.topbar,.mobile-nav,.player-bar,.show-pin {
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.show-pin {border-radius:10px;padding-inline:.7rem}
+.standalone .topbar {border-top-color:var(--surface)}
+.standalone body::before {background:var(--surface)}
+.media-card,.sidebar,.queue-panel,.auth-card {background:var(--pane)}
+.media-card,.auth-card {box-shadow:inset 0 1px var(--glint),var(--shadow)}
+.track-group .track-row-title {font-weight:550}
+.track-group .track-row {border-bottom-color:var(--border)}
+.track-group .track-row.active {background:color-mix(in srgb,var(--surface) 50%,transparent);border-radius:9px}
+#now-playing-dialog {
+  --accent:inherit;--accent-text:inherit;--muted:inherit;--text:inherit;
+  --surface:inherit;--surface-2:inherit;--border:inherit;--bg:inherit;
+  color-scheme:inherit;color:var(--text);background-size:cover;
+}
+#now-playing-dialog::backdrop {background:#04183475}
+#now-playing-dialog .np-body {background:var(--surface)}
+#np-art {border-radius:18px;box-shadow:0 12px 32px #03204230;background:var(--pane)}
+.np-top button {color:white;background:#031d3b85;filter:none}
+#np-date,#np-artist {color:var(--text)}
+#np-venue,#np-list time,#np-timeline .time-label,.np-bottom,#np-transport button[aria-pressed=false] {color:var(--muted)}
+#np-list button {border-color:var(--border)}
+#np-return {background:var(--surface);color:var(--text);border-color:var(--border)}
+#np-timeline #seek-slider::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--accent) var(--progress),var(--rail) var(--progress))}
+#np-timeline #seek-slider::-moz-range-track {background:linear-gradient(to right,var(--accent) var(--progress),var(--rail) var(--progress))}
+#np-marks b {background:var(--bg)}
+#np-transport #np-btn-play,.player-transport .play-btn {background:linear-gradient(145deg,#229bf0,#0752b8);color:white;box-shadow:0 5px 18px #07509736}
+input::placeholder,textarea::placeholder {color:var(--muted);opacity:.86}
+#np-list button[aria-current] time {color:var(--accent)}
+#np-timeline #seek-slider::-webkit-slider-thumb {box-shadow:0 1px 5px #06224566}

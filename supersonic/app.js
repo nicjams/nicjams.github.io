@@ -109,8 +109,16 @@ function savePrefs() {
   }
 }
 
+const skyPreference=matchMedia('(prefers-color-scheme: dark)');
+function updateSky(){
+  const night=state.theme==='dark'||(state.theme==='system' && skyPreference.matches);
+  document.documentElement.dataset.sky=night?'night':'day';
+  document.querySelector('meta[name="theme-color"]').content=night?'#0c1933':'#e2f4ff';
+}
+skyPreference.addEventListener('change',updateSky);
 function applyTheme(theme) {
-  state.theme = theme;
+  state.theme=theme;
+  updateSky();
   if (theme === 'dark' || theme === 'light') {
     document.documentElement.setAttribute('data-theme', theme);
   } else {
