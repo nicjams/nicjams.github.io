@@ -423,6 +423,7 @@ async function renderCurrentView() {
   const subEl = document.getElementById('view-subtitle');
   const backBtn = document.getElementById('btn-view-back');
   const controlsEl = document.getElementById('view-controls');
+  document.getElementById('share-album')?.remove();
   const sortEl = document.getElementById('sort-select');
   const bodyEl = document.getElementById('view-body');
 
@@ -494,6 +495,13 @@ async function renderCurrentView() {
     const qs = new URLSearchParams({ album: state.viewParam || '', sort: 'album', order: 'asc' });
     const { tracks } = await api(`/api/tracks?${qs.toString()}`);
     state.tracks = tracks;
+    if(tracks[0]){
+      const share=el('button','btn secondary small','Share album');
+      share.id='share-album';
+      share.type='button';
+      share.onclick=()=>shareAlbum(tracks[0]);
+      controlsEl.append(share);
+    }
     titleEl.textContent = displayDate(state.viewParam) || 'Album';
     subEl.textContent = tracks[0]
       ? `${tracks[0].artist} • ${tracks.length} track${tracks.length === 1 ? '' : 's'}`
@@ -1253,9 +1261,30 @@ async function toggleFavorite(track, btnEl = null) {
   if (state.view === 'favorites') await renderCurrentView();
 }
 
+function shareURL(path,kind,value) {
+  if(path?.startsWith('/share/')){
+    const url=new URL(path,REMOTE_API_ORIGIN);
+    if(location.origin===REMOTE_API_ORIGIN)url.searchParams.set('direct','1');
+    return url;
+  }
+  const url=new URL('./',location.href);
+  url.searchParams.set(kind,value);
+  return url;
+}
+
+async function shareAlbum(track) {
+  const url=shareURL(track.albumPath,'album',track.album).href;
+  const title=[displayDate(track.album),track.artist].filter(Boolean).join(' — ');
+  if(typeof navigator.share==='function'){
+    try {await navigator.share({title,url});return}
+    catch(err){if(err.name==='AbortError')return}
+  }
+  try {await navigator.clipboard.writeText(url);showToast('Album link copied')}
+  catch {window.prompt('Copy album link',url)}
+}
+
 function trackLink(track, seconds = 0) {
-  const url = new URL('./', location.href);
-  url.searchParams.set('track', track.id);
+  const url = shareURL(track.sharePath,'track',track.id);
   if (seconds > 0) url.searchParams.set('t', String(seconds));
   return url.href;
 }
@@ -1403,6 +1432,10 @@ async function handleDeepLink() {
   const tSec = Number.parseFloat(params.get('t') || '0');
   if(!trackId && params.get('album')){
     await navigate('album',params.get('album'));
+    if(profile?.guest && !state.tracks.length){
+      openLogin('login');
+      showToast('Sign in to try opening this album.');
+    }
     return;
   }
   if (!trackId) return;
@@ -1663,6 +1696,7 @@ function bindPlayer(){
       list.append(b);
     };
     add('Share track',()=>shareTrack(track));
+    add('Share album',()=>shareAlbum(track));
     add('Copy link at '+formatTime(songTime()),copyShareLink);
     if(sections.length)add('Song sections',()=>reveal('np-sections'));
     add('Track details',()=>reveal('np-details'));
